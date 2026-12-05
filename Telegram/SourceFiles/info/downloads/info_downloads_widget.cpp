@@ -139,7 +139,7 @@ void Widget::fillTopBarMenu(const Ui::Menu::MenuCallback &addAction) {
 		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 	}, &st::menuIconShowInFolder);
 	addAction(QString::fromUtf8("Xotiradan foydalanish (kesh)"), [=] {
-		window->showSettings(Settings::LocalStorageId());
+		window->showSettings(::Settings::LocalStorageId());
 	}, &st::menuIconStorage);
 	AddDeleteAllAction(this, controller(), addAction);
 }

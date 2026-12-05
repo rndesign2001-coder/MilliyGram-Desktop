@@ -722,7 +722,7 @@ void Controller::runJob() {
 	const auto kick = (job.kind == JobKind::Kick);
 	const auto rights = kick
 		? ChannelData::KickedRestrictedRights(user)
-		: ChatRestrictionsInfo(AllSendRestrictions(), job.until);
+		: ChatRestrictionsInfo(Data::AllSendRestrictions(), job.until);
 	const auto channel = _channel;
 	_api.request(MTPchannels_EditBanned(
 		channel->inputChannel(),
