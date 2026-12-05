@@ -232,6 +232,8 @@ PRIVATE
     milliygram/mg_autodelete.h
     milliygram/mg_forward.cpp
     milliygram/mg_forward.h
+    milliygram/mg_members.cpp
+    milliygram/mg_members.h
     milliygram/mg_panels.cpp
     milliygram/mg_panels.h
     milliygram/mg_settings.cpp

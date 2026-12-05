@@ -8,6 +8,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/downloads/info_downloads_widget.h"
 
 #include "core/application.h"
+#include "core/core_settings.h"
+#include "core/file_utilities.h"
+#include "main/main_session.h"
+#include "settings/sections/settings_local_storage.h"
+#include "storage/storage_account.h"
+#include "window/window_session_controller.h"
 #include "data/data_download_manager.h"
 #include "data/data_user.h"
 #include "info/downloads/info_downloads_inner_widget.h"
@@ -22,6 +28,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
+
+#include <QtCore/QDir>
+#include <QtCore/QUrl>
+#include <QtGui/QDesktopServices>
 
 namespace Info::Downloads {
 
@@ -105,6 +115,32 @@ void Widget::selectionAction(SelectionAction action) {
 }
 
 void Widget::fillTopBarMenu(const Ui::Menu::MenuCallback &addAction) {
+	// MilliyGram: yuklanmalar menejeri amallari
+	const auto window = controller()->parentController();
+	const auto session = &window->session();
+	if (Core::App().downloadManager().loadingInProgress(session)) {
+		addAction(QString::fromUtf8("Hammasini to'xtatish"), [=] {
+			Core::App().downloadManager().loadingStopWithConfirmation(
+				nullptr,
+				session);
+		}, &st::menuIconCancel);
+	}
+	addAction(QString::fromUtf8("Yuklash papkasini ochish"), [=] {
+		auto path = Core::App().settings().downloadPath();
+		if (path.isEmpty()) {
+			path = File::DefaultDownloadPath(session);
+		} else if (path == FileDialog::Tmp()) {
+			path = session->local().tempDirectory();
+		}
+		if (path.isEmpty()) {
+			return;
+		}
+		QDir().mkpath(path);
+		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+	}, &st::menuIconShowInFolder);
+	addAction(QString::fromUtf8("Xotiradan foydalanish (kesh)"), [=] {
+		window->showSettings(Settings::LocalStorageId());
+	}, &st::menuIconStorage);
 	AddDeleteAllAction(this, controller(), addAction);
 }
 

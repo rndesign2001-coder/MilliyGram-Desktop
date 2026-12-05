@@ -31,6 +31,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/profile/info_profile_emoji_status_panel.h"
 #include "info/profile/info_profile_icon.h"
 #include "info/stories/info_stories_widget.h"
+#include "data/data_download_manager.h"
+#include "info/downloads/info_downloads_widget.h"
 #include "info/info_memento.h"
 #include "lang/lang_keys.h"
 #include "main/main_account.h"
@@ -748,6 +750,32 @@ void MainMenu::setupMenu() {
 			{ &st::menuIconSavedMessages }
 		)->setClickedCallback([=] {
 			controller->showPeerHistory(controller->session().user());
+		});
+		// MilliyGram: yuklanmalar menejeri (doim ko'rinadi, yuklash paytida soni bilan)
+		addAction(
+			rpl::single(rpl::empty) | rpl::then(
+				Core::App().downloadManager().loadingListChanges()
+			) | rpl::map([] {
+				auto count = 0;
+				for (const auto id
+					: Core::App().downloadManager().loadingList()) {
+					if (!id->done) {
+						++count;
+					}
+				}
+				const auto title = QString::fromUtf8("Yuklanmalar");
+				return count
+					? (title
+						+ QString::fromUtf8(" · ")
+						+ QString::number(count)
+						+ QString::fromUtf8(" ta yuklanmoqda"))
+					: title;
+			}),
+			{ &st::menuIconDownload }
+		)->setClickedCallback([=] {
+			controller->window().hideSettingsAndLayer();
+			controller->showSection(
+				Info::Downloads::Make(controller->session().user()));
 		});
 		const auto session = &controller->session();
 		addBadgedAction(

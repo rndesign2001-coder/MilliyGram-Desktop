@@ -9,7 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace MilliyGram {
 
-inline constexpr auto kVersion = "1.3.0";
+inline constexpr auto kVersion = "2.0.0";
 
 // Sharpa rejimi: o'qilganlik, "yozmoqda…", onlayn holat va hikoya ko'rishlari serverga yuborilmaydi.
 [[nodiscard]] bool GhostEnabled();

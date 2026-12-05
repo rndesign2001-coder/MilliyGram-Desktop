@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_peer_menu.h"
 
+#include "milliygram/mg_members.h"
+
 #include "api/api_blocked_peers.h"
 #include "api/api_chat_filters.h"
 #include "api/api_chat_participants.h"
@@ -1339,6 +1341,14 @@ void Filler::addManageChat() {
 	_addAction(text, [=] {
 		navigation->showEditPeerBox(peer);
 	}, &st::menuIconManage);
+	// MilliyGram: a'zolarni boshqarish (belgilash, chiqarish, cheklash, eksport)
+	if (const auto channel = peer->asChannel()) {
+		if (MilliyGram::CanManageMembers(channel)) {
+			_addAction(QString::fromUtf8("A'zolarni boshqarish"), [=] {
+				MilliyGram::ShowMembersManager(navigation, channel);
+			}, &st::menuIconGroups);
+		}
+	}
 }
 
 void Filler::addBoostChat() {
