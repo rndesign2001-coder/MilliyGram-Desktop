@@ -7,9 +7,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_session_controller.h"
 
-#include "apiwrap.h"
 #include "api/api_cloud_password.h"
 #include "api/api_text_entities.h"
+#include "apiwrap.h"
 #include "boxes/peers/add_bot_to_chat_box.h"
 #include "boxes/peers/community_box.h"
 #include "boxes/peers/edit_peer_info_box.h"
@@ -17,119 +17,126 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/add_contact_box.h"
 #include "boxes/delete_messages_box.h"
 #include "boxes/star_gift_auction_box.h"
-#include "window/window_chat_preview.h"
-#include "window/window_chat_switch_process.h"
-#include "window/window_controller.h"
-#include "window/window_filters_menu.h"
-#include "window/section_widget.h"
-#include "window/window_separate_id.h"
+#include "history/view/reactions/history_view_reactions.h"
+#include "history/history.h"
+#include "history/history_item.h"
 #include "info/channel_statistics/earn/info_channel_earn_list.h"
 #include "info/peer_gifts/info_peer_gifts_widget.h"
 #include "info/stories/info_stories_widget.h"
-#include "info/info_memento.h"
 #include "info/info_controller.h"
+#include "info/info_memento.h"
 #include "inline_bots/bot_attach_web_view.h"
-#include "history/history.h"
-#include "history/history_item.h"
-#include "history/view/reactions/history_view_reactions.h"
+#include "window/section_widget.h"
+#include "window/window_chat_preview.h"
+#include "window/window_chat_switch_process.h"
+#include "window/window_columns.h"
+#include "window/window_controller.h"
+#include "window/window_filters_menu.h"
+#include "window/window_separate_id.h"
 //#include "history/view/reactions/history_view_reactions_button.h"
-#include "history/view/history_view_chat_section.h"
-#include "history/view/history_view_scheduled_section.h"
-#include "history/view/history_view_subsection_tabs.h"
-#include "media/player/media_player_instance.h"
-#include "media/view/media_view_open_common.h"
-#include "data/components/gift_auctions.h"
-#include "data/components/recent_peers.h"
-#include "data/stickers/data_custom_emoji.h"
-#include "data/data_document_resolver.h"
-#include "data/data_download_manager.h"
-#include "data/data_saved_messages.h"
-#include "data/data_saved_sublist.h"
-#include "data/data_session.h"
-#include "data/data_thread.h"
-#include "data/data_file_origin.h"
-#include "data/data_flags.h"
-#include "data/data_folder.h"
-#include "data/data_channel.h"
-#include "data/data_chat.h"
-#include "data/data_user.h"
-#include "data/data_document.h"
-#include "data/data_document_media.h"
-#include "data/data_file_click_handler.h"
-#include "data/data_photo_media.h"
-#include "data/data_changes.h"
-#include "data/data_group_call.h"
-#include "data/data_forum.h"
-#include "data/data_forum_topic.h"
-#include "data/data_chat_filters.h"
-#include "data/data_replies_list.h"
-#include "data/data_peer_values.h"
-#include "data/data_premium_limits.h"
-#include "data/data_web_page.h"
-#include "data/data_search_calendar.h"
-#include "dialogs/ui/chat_search_in.h"
-#include "passport/passport_form_controller.h"
-#include "chat_helpers/tabbed_selector.h"
-#include "chat_helpers/emoji_interactions.h"
-#include "core/shortcuts.h"
-#include "core/application.h"
-#include "core/core_screenshot_protection.h"
-#include "core/click_handler_types.h"
-#include "core/file_utilities.h"
-#include "core/ui_integration.h"
+#include "api/api_blocked_peers.h"
+#include "api/api_chat_invite.h"
+#include "api/api_global_privacy.h"
+#include "api/api_news_feed.h"
+#include "api/api_premium.h"
+#include "apiwrap.h"
 #include "base/options.h"
 #include "base/unixtime.h"
-#include "info/channel_statistics/earn/earn_icons.h"
-#include "ui/controls/userpic_button.h"
-#include "ui/text/text_utilities.h"
-#include "ui/text/format_values.h" // Ui::FormatPhone.
-#include "ui/delayed_activation.h"
-#include "ui/boxes/boost_box.h"
-#include "ui/chat/chat_style.h"
-#include "ui/chat/chat_theme.h"
-#include "ui/effects/message_sending_animation_controller.h"
-#include "ui/style/style_palette_colorizer.h"
-#include "ui/toast/toast.h"
-#include "calls/calls_instance.h" // Core::App().calls().inCall().
+#include "boxes/star_gift_craft_box.h"
 #include "calls/group/calls_group_call.h"
 #include "calls/group/calls_group_common.h"
 #include "calls/group/calls_group_invite_controller.h"
-#include "ui/boxes/calendar_box.h"
-#include "ui/boxes/collectible_info_box.h"
-#include "ui/boxes/confirm_box.h"
-#include "ui/dynamic_thumbnails.h"
-#include "ui/ui_utility.h"
-#include "mainwidget.h"
+#include "calls/calls_instance.h" // Core::App().calls().inCall().
+#include "chat_helpers/emoji_interactions.h"
+#include "chat_helpers/tabbed_selector.h"
+#include "core/application.h"
+#include "core/click_handler_types.h"
+#include "core/core_screenshot_protection.h"
+#include "core/file_utilities.h"
+#include "core/shortcuts.h"
+#include "core/ui_integration.h"
+#include "data/components/gift_auctions.h"
+#include "data/components/recent_peers.h"
+#include "data/stickers/data_custom_emoji.h"
+#include "data/data_changes.h"
+#include "data/data_channel.h"
+#include "data/data_chat.h"
+#include "data/data_chat_filters.h"
+#include "data/data_chat_participant_status.h"
+#include "data/data_document.h"
+#include "data/data_document_media.h"
+#include "data/data_document_resolver.h"
+#include "data/data_download_manager.h"
+#include "data/data_file_click_handler.h"
+#include "data/data_file_origin.h"
+#include "data/data_flags.h"
+#include "data/data_folder.h"
+#include "data/data_forum.h"
+#include "data/data_forum_topic.h"
+#include "data/data_group_call.h"
+#include "data/data_peer_values.h"
+#include "data/data_photo_media.h"
+#include "data/data_premium_limits.h"
+#include "data/data_replies_list.h"
+#include "data/data_report.h"
+#include "data/data_saved_messages.h"
+#include "data/data_saved_sublist.h"
+#include "data/data_search_calendar.h"
+#include "data/data_session.h"
+#include "data/data_thread.h"
+#include "data/data_user.h"
+#include "data/data_web_page.h"
+#include "dialogs/dialogs_news_section.h"
+#include "dialogs/ui/chat_search_in.h"
+#include "history/view/history_view_chat_section.h"
+#include "history/view/history_view_scheduled_section.h"
+#include "history/view/history_view_subsection_tabs.h"
+#include "info/channel_statistics/earn/earn_icons.h"
+#include "lang/lang_keys.h"
 #include "main/main_app_config.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
-#include "lang/lang_keys.h"
-#include "apiwrap.h"
-#include "api/api_chat_invite.h"
-#include "api/api_global_privacy.h"
-#include "api/api_blocked_peers.h"
-#include "api/api_premium.h"
-#include "boxes/star_gift_craft_box.h"
-#include "support/support_helper.h"
-#include "storage/file_upload.h"
+#include "mainwidget.h"
+#include "media/player/media_player_instance.h"
+#include "media/stories/media_stories_post.h"
+#include "media/view/media_view_open_common.h"
+#include "passport/passport_form_controller.h"
+#include "settings/cloud_password/settings_cloud_password_email_confirm.h"
+#include "settings/cloud_password/settings_cloud_password_input.h"
+#include "settings/cloud_password/settings_cloud_password_start.h"
+#include "settings/sections/settings_main.h"
+#include "settings/sections/settings_premium.h"
+#include "settings/sections/settings_privacy_security.h"
 #include "storage/download_manager_mtproto.h"
+#include "storage/file_upload.h"
 #include "storage/storage_account.h"
+#include "support/support_helper.h"
+#include "ui/boxes/boost_box.h"
+#include "ui/boxes/calendar_box.h"
+#include "ui/boxes/collectible_info_box.h"
+#include "ui/boxes/confirm_box.h"
+#include "ui/chat/chat_style.h"
+#include "ui/chat/chat_theme.h"
+#include "ui/controls/userpic_button.h"
+#include "ui/effects/message_sending_animation_controller.h"
+#include "ui/style/style_palette_colorizer.h"
+#include "ui/text/format_values.h" // Ui::FormatPhone.
+#include "ui/text/text_utilities.h"
+#include "ui/toast/toast.h"
+#include "ui/delayed_activation.h"
+#include "ui/dynamic_thumbnails.h"
+#include "ui/ui_utility.h"
 #include "window/themes/window_theme.h"
 #include "window/themes/window_themes_chat.h"
 #include "window/window_no_paid_token.h"
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller_link_info.h"
-#include "settings/cloud_password/settings_cloud_password_input.h"
-#include "settings/cloud_password/settings_cloud_password_start.h"
-#include "settings/cloud_password/settings_cloud_password_email_confirm.h"
-#include "settings/sections/settings_main.h"
-#include "settings/sections/settings_premium.h"
-#include "settings/sections/settings_privacy_security.h"
+
 #include "styles/style_chat_helpers.h"
-#include "styles/style_window.h"
 #include "styles/style_dialogs.h"
 #include "styles/style_layers.h" // st::boxLabel
+#include "styles/style_window.h"
 
 namespace Window {
 namespace {
@@ -458,8 +465,13 @@ void SessionNavigation::showPeerByLink(const PeerByLinkInfo &info) {
 						peer,
 						[=](bool) { showPeerByLinkResolved(peer, info); },
 						true);
-				} else if (info.joinChannel && peer->isChannel()) {
-					peer->session().api().joinChannel(peer->asChannel());
+				} else if (const auto channel = info.joinChannel
+						? peer->asChannel()
+						: nullptr) {
+					using Mode = ApiWrap::JoinChannelMode;
+					channel->session().api().joinChannel(
+						channel,
+						channel->isBroadcast() ? Mode::News : Mode::Chats);
 				} else {
 					showPeerByLinkResolved(peer, info);
 				}
@@ -472,7 +484,16 @@ void SessionNavigation::showPeerByLink(const PeerByLinkInfo &info) {
 	}
 }
 
+void SessionNavigation::showPeerByLink(not_null<PeerData*> peer) {
+	Core::App().hideMediaView();
+	cancelContactTokenResolve();
+	showPeerByLinkResolved(peer, PeerByLinkInfo{});
+}
+
 void SessionNavigation::fullInfoLoadedHook(not_null<PeerData*> peer) {
+	if (_waitingBotMenuApp && _waitingBotMenuApp == peer.get()) {
+		openBotMenuApp(_waitingBotMenuApp);
+	}
 	if (!_waitingDirectChannel || _waitingDirectChannel != peer) {
 		return;
 	}
@@ -480,6 +501,30 @@ void SessionNavigation::fullInfoLoadedHook(not_null<PeerData*> peer) {
 	const auto monoforum = peer->broadcastMonoforum();
 	const auto open = monoforum ? monoforum : peer.get();
 	showPeerHistory(open, SectionShow::Way::Forward, ShowAtUnreadMsgId);
+}
+
+void SessionNavigation::openBotMenuApp(not_null<UserData*> bot) {
+	if (!bot->isFullLoaded()) {
+		_waitingBotMenuApp = bot;
+		bot->updateFull();
+		return;
+	}
+	_waitingBotMenuApp = nullptr;
+	const auto url = bot->isBot()
+		? bot->botInfo->botMenuButtonUrl
+		: QString();
+	if (url.isEmpty()) {
+		return;
+	}
+	bot->session().attachWebView().open({
+		.bot = bot,
+		.context = {
+			.controller = parentController(),
+			.action = Api::SendAction(bot->owner().history(bot)),
+		},
+		.button = { .url = url.toUtf8() },
+		.source = InlineBots::WebViewSourceBotMenu(),
+	});
 }
 
 void SessionNavigation::resolvePhone(
@@ -639,7 +684,7 @@ void SessionNavigation::showMessageByLinkResolved(
 	params.highlight.pollOption = info.pollOption;
 	const auto peer = item->history()->peer;
 	const auto topicId = peer->isForum() ? item->topicRootId() : 0;
-	if (topicId) {
+	if (topicId && !(peer->isBot() && peer->forum()->topicDeleted(topicId))) {
 		const auto messageId = (item->id == topicId) ? MsgId() : item->id;
 		showRepliesForMessage(item->history(), topicId, messageId, params);
 	} else {
@@ -655,19 +700,19 @@ void OpenPeerWithSidebar(
 		std::optional<Storage::SharedMediaType> media,
 		const SectionShow &params,
 		MsgId msgId) {
-	auto &settings = Core::App().settings();
-	const auto tabbedPinned = settings.tabbedSelectorSectionEnabled();
-	settings.setThirdSectionInfoEnabled(true);
+	const auto controller = navigation->parentController();
+	auto &columns = controller->columns();
+	const auto tabbedPinned = columns.tabbedSelectorSectionEnabled();
+	columns.setThirdSectionInfoEnabled(true);
 	if (tabbedPinned) {
-		settings.setTabbedSelectorSectionEnabled(true);
+		columns.setTabbedSelectorSectionEnabled(true);
 	}
 	Core::App().saveSettingsDelayed();
-	const auto controller = navigation->parentController();
 	if (!controller->adaptive().isThreeColumn()) {
 		controller->resizeForThirdSection();
 	}
 	if (tabbedPinned) {
-		settings.setTabbedReplacedWithInfo(true);
+		columns.setTabbedReplacedWithInfo(true);
 	}
 	if (const auto forum = peer->forum()) {
 		controller->showForum(forum, params, msgId);
@@ -678,6 +723,7 @@ void OpenPeerWithSidebar(
 		? std::make_shared<Info::Memento>(peer, Info::Section(*media))
 		: Info::Memento::Default(peer);
 	navigation->showSection(std::move(memento), params.withThirdColumn());
+	controller->updateColumnLayout();
 }
 
 } // namespace
@@ -713,17 +759,26 @@ void SessionNavigation::showPeerByLinkResolved(
 				Data::PeerUpdate::Flag::BotStartToken);
 		}
 	};
+	const auto botForumPost = bot
+		&& bot->isForum()
+		&& (info.resolveType == ResolveType::Default)
+		&& IsServerMsgId(info.messageId)
+		&& !info.attachBotToggleCommand;
+	const auto botLinkAction = bot
+		&& !botForumPost
+		&& (info.attachBotToggleCommand || !info.text.isEmpty());
 
 	// t.me/username/012345 - we thought it was a channel post link, but
 	// after resolving the username we found out it is a bot.
 	const auto resolveType = (bot
+		&& !botForumPost
 		&& !info.botAppName.isEmpty()
 		&& info.resolveType == ResolveType::Default)
 		? ResolveType::BotApp
 		: info.resolveType;
 
-	// Show specific posts only in channels / supergroups.
-	const auto useRequestedMessageId = peer->isChannel();
+	// Show specific posts only in channels / supergroups / bot forums.
+	const auto useRequestedMessageId = peer->isChannel() || botForumPost;
 	const auto msgId = useRequestedMessageId
 		? info.messageId
 		: info.startAutoSubmit
@@ -832,7 +887,7 @@ void SessionNavigation::showPeerByLinkResolved(
 			info.startAdminRights);
 	} else if (resolveType == ResolveType::Boost && peer->isChannel()) {
 		resolveBoostState(peer->asChannel());
-	} else if (peer->isForum()) {
+	} else if (peer->isForum() && !botLinkAction) {
 		if (!msgId || !useRequestedMessageId) {
 			applyBotStartToken();
 			parentController()->showForum(peer->forum(), params, msgId);
@@ -842,6 +897,9 @@ void SessionNavigation::showPeerByLinkResolved(
 			const auto callback = crl::guard(this, [=] {
 				if (const auto item = peer->owner().message(peer, msgId)) {
 					showMessageByLinkResolved(item, info);
+				} else if (bot) {
+					const auto history = peer->owner().history(peer);
+					showRepliesForMessage(history, msgId, MsgId(), params);
 				} else {
 					showPeerHistory(peer, params, msgId);
 				}
@@ -877,6 +935,14 @@ void SessionNavigation::showPeerByLinkResolved(
 					attachBotUsername,
 					info.attachBotToggleCommand.value_or(QString()),
 					info.botAppFullScreen);
+			});
+		} else if (bot
+			&& info.attachBotMainOpen
+			&& !bot->botInfo->hasMainApp
+			&& bot->isLoaded()) {
+			crl::on_main(this, [=] {
+				showPeerHistory(peer, params, msgId);
+				openBotMenuApp(bot);
 			});
 		} else if (bot && info.attachBotMainOpen) {
 			const auto startCommand = info.attachBotToggleCommand.value_or(
@@ -1288,8 +1354,12 @@ void SessionNavigation::joinVoiceChatFromLink(
 		MTPchannels_GetFullChannel(peer->asChannel()->inputChannel())
 	).done([=](const MTPmessages_ChatFull &result) {
 		const auto weak = base::make_weak(this);
+		const auto requestId = _resolveRequestId;
+		const auto current = [=] {
+			return weak && (_resolveRequestId == requestId);
+		};
 		_session->api().processFullPeer(peer, result);
-		if (!weak) {
+		if (!current()) {
 			return;
 		}
 		const auto call = peer->groupCall();
@@ -1307,21 +1377,17 @@ void SessionNavigation::joinVoiceChatFromLink(
 			return;
 		}
 		const auto id = call->id();
-		const auto limit = 5;
-		_resolveRequestId = _api.request(
-			MTPphone_GetGroupCall(call->input(), MTP_int(limit))
-		).done([=](const MTPphone_GroupCall &result) {
-			if (const auto now = peer->groupCall(); now && now->id() == id) {
-				if (!now->loaded()) {
-					now->processFullCall(result);
-				}
-				if (weak) {
-					join();
-				}
+		call->reload([=](bool success) {
+			if (!current()) {
+				return;
+			}
+			const auto now = peer->groupCall();
+			if (success && now && now->id() == id && now->loaded()) {
+				join();
 			} else {
 				bad();
 			}
-		}).fail(bad).send();
+		});
 	}).send();
 }
 
@@ -1346,9 +1412,13 @@ void SessionNavigation::showRepliesForMessage(
 			return;
 		}
 	}
+	const auto bot = history->peer->asBot();
 	if (_showingRepliesRequestId
 		&& _showingRepliesHistory == history.get()
 		&& _showingRepliesRootId == rootId) {
+		return;
+	} else if (bot && bot->isForum() && IsServerMsgId(rootId)) {
+		loadAndShowBotTopic(history, rootId, commentId, params);
 		return;
 	} else if (!history->peer->asChannel()) {
 		// HistoryView::ChatWidget replies right now handles only channels.
@@ -1719,6 +1789,7 @@ SessionController::SessionController(
 		crl::on_main(base::make_weak(this), [=] {
 			Theme::CheckChatThemeWallPaper(this);
 		});
+		Media::Stories::SetupStoryPostToasts(this);
 	}
 	style::PaletteChanged(
 	) | rpl::on_next([=] {
@@ -2177,7 +2248,21 @@ void SessionController::activateFirstChatsFilter() {
 		return;
 	}
 	_filtersActivated = true;
-	setActiveChatsFilter(session().data().chatsFilters().defaultId());
+	const auto id = session().data().chatsFilters().defaultId();
+	const auto main = widget()->sessionContent();
+	if (main && main->firstSection()) {
+		// Not the user's choice, so an open News stays over the chats list.
+		applyActiveChatsFilter(id);
+	} else if (main && !main->isMainSectionShown()) {
+		setActiveChatsFilter(
+			id,
+			SectionShow(
+				SectionShow::Way::ClearStack,
+				anim::type::normal,
+				anim::activation::background));
+	} else {
+		setActiveChatsFilter(id);
+	}
 }
 
 bool SessionController::uniqueChatsInSearchResults(
@@ -2211,6 +2296,7 @@ void SessionController::openFolder(not_null<Data::Folder*> folder) {
 	} else if (_openedFolder.current() != folder) {
 		resetFakeUnreadWhileOpened();
 	}
+	closeNews();
 	if (activeChatsFilterCurrent() != 0) {
 		setActiveChatsFilter(0);
 	} else if (adaptive().isOneColumn()) {
@@ -2250,6 +2336,7 @@ void SessionController::openCommunity(not_null<Data::CommunityInfo*> info) {
 	} else if (_openedCommunity.current() != info) {
 		resetFakeUnreadWhileOpened();
 	}
+	closeNews();
 	if (activeChatsFilterCurrent() != 0) {
 		setActiveChatsFilter(0);
 	} else if (adaptive().isOneColumn()) {
@@ -2301,6 +2388,26 @@ SessionController::openedCommunity() const {
 	return _openedCommunity;
 }
 
+void SessionController::openNews() {
+	if (!_hasDialogs || !Api::NewsAvailable(&session())) {
+		return;
+	}
+	const auto shown = Dialogs::FindNewsSection(&session());
+	if (shown && shown->controller() != this) {
+		shown->controller()->window().activate();
+		return;
+	}
+	content()->showFirstSection(
+		std::make_shared<Dialogs::NewsMemento>(),
+		anim::type::normal);
+}
+
+void SessionController::closeNews() {
+	if (const auto main = widget()->sessionContent()) {
+		main->closeFirstSection(anim::type::normal);
+	}
+}
+
 bool SessionController::showForumInDifferentWindow(
 		not_null<Data::Forum*> forum,
 		const SectionShow &params,
@@ -2308,7 +2415,14 @@ bool SessionController::showForumInDifferentWindow(
 	if (windowId().forum() == forum) {
 		return false;
 	}
-	const auto window = Core::App().windowForShowingForum(forum);
+	const auto found = Core::App().windowForShowingForum(forum);
+
+	// A separate chat window has no chats list to show the topics in.
+	const auto window = (found
+		&& params.forceTopicsList
+		&& !found->id().hasChatsList())
+		? nullptr
+		: found;
 	if (window == _window) {
 		return false;
 	} else if (window) {
@@ -2349,6 +2463,7 @@ void SessionController::showForum(
 		}
 		return;
 	}
+	closeNews();
 	_shownForumLifetime.destroy();
 	if (_shownForum.current() != forum) {
 		resetFakeUnreadWhileOpened();
@@ -2767,8 +2882,9 @@ auto SessionController::computeColumnLayout() const -> ColumnLayout {
 		if (bodyWidth < minimalThreeColumnWidth()) {
 			return true;
 		}
-		if (!Core::App().settings().tabbedSelectorSectionEnabled()
-			&& !Core::App().settings().thirdSectionInfoEnabled()) {
+		if (_extendingForThirdSection
+			|| (!columns().tabbedSelectorSectionEnabled()
+				&& !columns().thirdSectionInfoEnabled())) {
 			return true;
 		}
 		return false;
@@ -2802,8 +2918,7 @@ int SessionController::countDialogsWidthFromRatio(int bodyWidth) const {
 		return 0;
 	}
 	const auto nochat = !mainSectionShown();
-	const auto width = bodyWidth
-		* Core::App().settings().dialogsWidthRatio(nochat);
+	const auto width = bodyWidth * columns().dialogsWidthRatio(nochat);
 	auto result = int(base::SafeRound(width));
 	accumulate_max(result, st::columnMinimalWidthLeft);
 //	accumulate_min(result, st::columnMaximalWidthLeft);
@@ -2811,7 +2926,7 @@ int SessionController::countDialogsWidthFromRatio(int bodyWidth) const {
 }
 
 int SessionController::countThirdColumnWidthFromRatio(int bodyWidth) const {
-	auto result = Core::App().settings().thirdColumnWidth();
+	auto result = columns().thirdColumnWidth();
 	accumulate_max(result, st::columnMinimalWidthThird);
 	accumulate_min(result, st::columnMaximalWidthThird);
 	return result;
@@ -2862,7 +2977,6 @@ void SessionController::resizeForThirdSection() {
 		return;
 	}
 
-	auto &settings = Core::App().settings();
 	auto layout = computeColumnLayout();
 	const auto oneColumn
 		= (layout.windowLayout == Adaptive::WindowLayout::OneColumn);
@@ -2871,12 +2985,10 @@ void SessionController::resizeForThirdSection() {
 	const auto deficit = oneColumn
 		? (minimalThreeColumnWidth() - layout.bodyWidth)
 		: 0;
-	auto tabbedSelectorSectionEnabled
-		= settings.tabbedSelectorSectionEnabled();
-	auto thirdSectionInfoEnabled
-		= settings.thirdSectionInfoEnabled();
-	settings.setTabbedSelectorSectionEnabled(false);
-	settings.setThirdSectionInfoEnabled(false);
+	_extendingForThirdSection = true;
+	const auto guard = gsl::finally([&] {
+		_extendingForThirdSection = false;
+	});
 
 	auto wanted = countThirdColumnWidthFromRatio(layout.bodyWidth) + deficit;
 	auto minimal = deficit ? deficit : st::columnMinimalWidthThird;
@@ -2897,54 +3009,48 @@ void SessionController::resizeForThirdSection() {
 		return widget()->tryToExtendWidthBy(minimal);
 	}();
 	if (extendedBy) {
-		if (extendBy != settings.thirdColumnWidth()) {
-			settings.setThirdColumnWidth(std::max(
+		if (extendBy != columns().thirdColumnWidth()) {
+			columns().setThirdColumnWidth(std::max(
 				extendBy - deficit,
 				st::columnMinimalWidthThird));
 		}
 		const auto nochat = !mainSectionShown();
 		auto newBodyWidth = layout.bodyWidth + extendedBy;
-		auto currentRatio = settings.dialogsWidthRatio(nochat);
-		settings.updateDialogsWidthRatio(
+		auto currentRatio = columns().dialogsWidthRatio(nochat);
+		columns().updateDialogsWidthRatio(
 			(currentRatio * layout.bodyWidth) / newBodyWidth,
 			nochat);
 	}
 	auto savedValue = (extendedBy == extendBy && !oneColumn)
 		? -1
 		: extendedBy;
-	settings.setThirdSectionExtendedBy(savedValue);
-
-	settings.setTabbedSelectorSectionEnabled(
-		tabbedSelectorSectionEnabled);
-	settings.setThirdSectionInfoEnabled(
-		thirdSectionInfoEnabled);
+	columns().setThirdSectionExtendedBy(savedValue);
 }
 
 void SessionController::closeThirdSection() {
-	auto &settings = Core::App().settings();
 	auto newWindowSize = widget()->size();
 	auto layout = computeColumnLayout();
 	if (layout.windowLayout == Adaptive::WindowLayout::ThreeColumn) {
 		const auto nochat = !mainSectionShown();
 		auto noResize = widget()->isFullScreen()
 			|| widget()->isMaximized();
-		auto savedValue = settings.thirdSectionExtendedBy();
+		auto savedValue = columns().thirdSectionExtendedBy();
 		auto extendedBy = (savedValue == -1)
 			? layout.thirdWidth
 			: savedValue;
 		auto newBodyWidth = noResize
 			? layout.bodyWidth
 			: (layout.bodyWidth - extendedBy);
-		auto currentRatio = settings.dialogsWidthRatio(nochat);
-		settings.updateDialogsWidthRatio(
+		auto currentRatio = columns().dialogsWidthRatio(nochat);
+		columns().updateDialogsWidthRatio(
 			(currentRatio * layout.bodyWidth) / newBodyWidth,
 			nochat);
 		newWindowSize = QSize(
 			widget()->width() + (newBodyWidth - layout.bodyWidth),
 			widget()->height());
 	}
-	settings.setTabbedSelectorSectionEnabled(false);
-	settings.setThirdSectionInfoEnabled(false);
+	columns().setTabbedSelectorSectionEnabled(false);
+	columns().setThirdSectionInfoEnabled(false);
 	Core::App().saveSettingsDelayed();
 	if (widget()->size() != newWindowSize) {
 		widget()->resize(newWindowSize);
@@ -2964,7 +3070,7 @@ void SessionController::showPeer(not_null<PeerData*> peer, MsgId msgId) {
 	if (peer && peer->isChannel() && currentPeer != peer) {
 		const auto clickedChannel = peer->asChannel();
 		if (!clickedChannel->isPublic()
-			&& !clickedChannel->amIn()
+			&& !clickedChannel->amParticipant()
 			&& (!currentPeer
 				|| !currentPeer->isChannel()
 				|| currentPeer->asChannel()->discussionLink()
@@ -3134,13 +3240,14 @@ void SessionController::showCalendar(ShowCalendarDescriptor &&descriptor) {
 	const auto searchCalendarResult = [&]() -> SearchCalendarResult {
 		using Factory = Fn<void(QDate, Ui::CalendarImageSetter)>;
 		using CustomJump = Fn<void(const QDate &, Fn<void()>)>;
-		if (!descriptor.mediaPhoto && !descriptor.mediaVideo) {
+		const auto hasMediaFilter = descriptor.mediaPhoto || descriptor.mediaVideo;
+		if (!hasMediaFilter && (topic || sublist)) {
 			return {};
 		}
 		const auto search = std::make_shared<Api::SearchCalendarController>(
 			&session(),
 			history->peer->id,
-			(descriptor.mediaPhoto && descriptor.mediaVideo)
+			(!hasMediaFilter || (descriptor.mediaPhoto && descriptor.mediaVideo))
 				? Storage::SharedMediaType::PhotoVideo
 				: descriptor.mediaPhoto
 				? Storage::SharedMediaType::Photo
@@ -3157,7 +3264,7 @@ void SessionController::showCalendar(ShowCalendarDescriptor &&descriptor) {
 				});
 		};
 		auto customJump = CustomJump(nullptr);
-		if (const auto performJump = descriptor.customJump) {
+		if (hasMediaFilter && performJump) {
 			customJump = [=](const QDate &d, Fn<void()> close) {
 				const auto date = base::unixtime::serialize(
 					QDateTime(d, QTime()));
@@ -3450,6 +3557,14 @@ void SessionController::setActiveChatsFilter(
 	if (!isPrimary()) {
 		return;
 	}
+	applyActiveChatsFilter(id);
+	closeNews();
+	if (adaptive().isOneColumn()) {
+		clearSectionStack(params);
+	}
+}
+
+void SessionController::applyActiveChatsFilter(FilterId id) {
 	const auto changed = (activeChatsFilterCurrent() != id);
 	if (changed) {
 		resetFakeUnreadWhileOpened();
@@ -3459,9 +3574,6 @@ void SessionController::setActiveChatsFilter(
 		closeForum();
 		closeFolder();
 		closeCommunity();
-	}
-	if (adaptive().isOneColumn()) {
-		clearSectionStack(params);
 	}
 }
 
@@ -3479,6 +3591,10 @@ void SessionController::showNewChannel() {
 
 Window::Adaptive &SessionController::adaptive() const {
 	return _window->adaptive();
+}
+
+Window::Columns &SessionController::columns() const {
+	return _window->columns();
 }
 
 void SessionController::setConnectingBottomSkip(int skip) {
@@ -3584,7 +3700,8 @@ void SessionController::openDocument(
 		bool showInMediaView,
 		MessageContext message,
 		const Data::StoriesContext *stories,
-		std::optional<TimeId> videoTimestampOverride) {
+		std::optional<TimeId> videoTimestampOverride,
+		Fn<void()> opened) {
 	const auto item = session().data().message(message.id);
 	if (openSharedStory(item) || openFakeItemStory(message.id, stories)) {
 		return;
@@ -3616,7 +3733,7 @@ void SessionController::openDocument(
 			? saved
 			: timestamp
 			? (timestamp * crl::time(1000))
-			: crl::time();
+			: std::optional<crl::time>();
 		_window->openInMediaView(OpenRequest(
 			this,
 			document,
@@ -3634,7 +3751,8 @@ void SessionController::openDocument(
 		item,
 		message.topicRootId,
 		message.monoforumPeerId,
-		message.showDrawButton);
+		message.showDrawButton,
+		std::move(opened));
 }
 
 bool SessionController::openSharedStory(HistoryItem *item) {
@@ -3670,8 +3788,7 @@ bool SessionController::openFakeItemStory(
 		const auto context = stories
 			? *stories
 			: StoriesContext{ StoriesContextSingle() };
-		_window->openInMediaView(
-			::Media::View::OpenRequest(this, story, context));
+		openPeerStory(story->peer(), story->id(), context);
 	}
 	return true;
 }
@@ -4035,7 +4152,15 @@ void SessionController::openPeerStory(
 	invalidate_weak_ptrs(&_storyOpenGuard);
 	auto &stories = session().data().stories();
 	const auto from = stories.lookup({ peer->id, storyId });
-	if (from) {
+	if (from && (*from)->call()) {
+		const auto id = (*from)->fullId();
+		// Built inside a timer handler, a live viewer stalls call audio.
+		InvokeQueued(widget(), crl::guard(&_storyOpenGuard, [=] {
+			if (const auto story = session().data().stories().lookup(id)) {
+				window().openInMediaView(OpenRequest(this, *story, context));
+			}
+		}));
+	} else if (from) {
 		window().openInMediaView(OpenRequest(this, *from, context));
 	} else if (from.error() == Data::NoStory::Unknown) {
 		const auto done = crl::guard(&_storyOpenGuard, [=] {

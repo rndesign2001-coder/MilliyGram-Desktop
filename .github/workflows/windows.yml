@@ -28,13 +28,24 @@ jobs:
 
     env:
       PREPARE_PATH: "Telegram/build/prepare/prepare.py"
-      MG_VERSION: "1.3.0"
+      MG_VERSION: "2.0.0"
 
     defaults:
       run:
         shell: cmd
 
     steps:
+      - name: Keraksiz dasturlarni o'chirish (C: diskda joy).
+        shell: pwsh
+        run: |
+          $before = (Get-PSDrive C).Free / 1GB
+          Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
+          wsl --shutdown 2> $null
+          Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "$env:LOCALAPPDATA\Docker", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\Program Files (x86)\R", "C:\Program Files\Google\Chrome*", "C:\Program Files\Mozilla Firefox*" -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host ('{0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
+          exit 0
+
       - name: Papkalar.
         run: |
           rem C: diskda joy kam — hammasi katta D: diskda (workspace) yig'iladi
@@ -100,7 +111,7 @@ jobs:
           # bunday holda shu bosqichni qayta yig'dirish uchun uning kesh kalitini o'chiramiz.
           if [ -d "$LibrariesPath/tdesktop_rust" ] && [ ! -f "$LibrariesPath/tdesktop_rust/out/src/wallet_engine/wallet_engine.cpp" ]; then
             echo "tdesktop_rust qayta yig'iladi"
-            for st in tdesktop_rust tlottie wallet-engine; do
+            for st in tdesktop_rust tlottie wallet-engine tmath tmarkdown; do
               rm -f "$LibrariesPath/cache_keys/$st"
               rm -rf "$LibrariesPath/$st"
             done
@@ -111,12 +122,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 290
         run: |
-          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent qt6
+          set CARGO_INCREMENTAL=0
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
 
       - name: Diskni bo'shatish.
         if: always()
         shell: bash
-        run: find $LibrariesPath '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/tdesktop_rust/out/*' -o -path '*/tlottie/*' -o -path '*/wallet-engine/*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete || true
+        run: bash "$TBUILD/$REPO_NAME/Telegram/build/prune_libraries.sh" "$LibrariesPath" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' || true
 
       - name: ThirdParty keshini saqlash.
         if: always()
@@ -167,7 +179,7 @@ jobs:
         run: |
           if "%API_ID%"=="" (echo ::error::API_ID secret qo'yilmagan & exit /b 1)
           cd %TBUILD%\%REPO_NAME%\Telegram
-          call configure.bat x64 qt6 ^
+          call configure.bat x64 ^
           -D TDESKTOP_API_ID=%API_ID% ^
           -D TDESKTOP_API_HASH=%API_HASH% ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
