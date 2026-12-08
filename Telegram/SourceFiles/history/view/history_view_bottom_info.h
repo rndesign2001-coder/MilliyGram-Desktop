@@ -56,6 +56,9 @@ public:
 		QDateTime date;
 		QDateTime editedDate;
 		QString author;
+		// MilliyGram: when non-empty, the message was preserved by SaveDeletedMsg
+		// and this text is prepended to the date row.
+		QString mgDeletedBy;
 		EffectId effectId = 0;
 		int64 tonStake = 0;
 		int stars = 0;
@@ -69,6 +72,10 @@ public:
 	~BottomInfo();
 
 	void update(Data &&data, int availableWidth);
+	// MilliyGram: a message kept by "Save deleted messages".
+	[[nodiscard]] bool mgDeleted() const {
+		return !_data.mgDeletedBy.isEmpty();
+	}
 
 	[[nodiscard]] int firstLineWidth() const;
 	[[nodiscard]] bool isWide() const;

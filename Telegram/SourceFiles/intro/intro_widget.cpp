@@ -33,6 +33,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mainwindow.h"
 #include "mtproto/mtproto_dc_options.h"
 #include "storage/localstorage.h"
+#include "milliygram/hidden_accounts.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/text/format_values.h" // Ui::FormatPhone
 #include "ui/text/text_utilities.h"
@@ -891,7 +892,9 @@ void Widget::backRequested() {
 	const auto back = getData()->accountBeforeIntro.get();
 	if (_stepHistory.size() > 1) {
 		historyMove(StackAction::Back, Animate::Back);
-	} else if (back && back->sessionExists()) {
+	} else if (back
+		&& back->sessionExists()
+		&& !Mg::IsConcealedAccount(back)) {
 		Core::App().setActivePrimaryWindow(getData()->controller);
 		back->domain().activate(back);
 	} else if (const auto parent

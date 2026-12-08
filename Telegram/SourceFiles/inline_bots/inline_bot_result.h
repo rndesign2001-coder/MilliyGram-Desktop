@@ -54,6 +54,9 @@ public:
 	QString getId() const {
 		return _id;
 	}
+	[[nodiscard]] bool isGif() const {
+		return _type == Type::Gif;
+	}
 	DocumentData *document() const {
 		return _document;
 	}

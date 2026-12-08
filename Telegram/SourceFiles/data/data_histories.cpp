@@ -9,6 +9,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "milliygram/mg_settings.h"
 
+#include "milliygram/mg_options.h"
+#include "milliygram/auto_answer.h"
+#include "milliygram/saved_history.h"
 #include "api/api_text_entities.h"
 #include "apiwrap.h"
 #include "base/random.h"
@@ -28,6 +31,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_saved_music.h"
 #include "data/data_saved_sublist.h"
 #include "data/data_session.h"
+#include "milliygram/chat_preview_state.h"
 #include "data/data_user.h"
 #include "history/view/history_view_element.h"
 #include "history/history.h"
@@ -147,7 +151,23 @@ MTPInputMedia WebPageForMTP(
 
 Histories::Histories(not_null<Session*> owner)
 : _owner(owner)
+, _reminder(owner)
 , _readRequestsTimer([=] { sendReadRequests(); }) {
+	// MilliyGram: flush held-back read receipts as soon as ghost mode is turned off.
+	Mg::Get().ghostModeChanges(
+	) | rpl::filter([](bool on) {
+		return !on;
+	}) | rpl::on_next([=](bool) {
+		sendReadRequests();
+	}, _lifetime);
+
+	// MilliyGram auto-answer + unread message reminder: both react to each
+	// freshly-added message.
+	owner->newItemAdded(
+	) | rpl::on_next([this](not_null<HistoryItem*> item) {
+		Mg::GetAutoAnswer().process(item);
+		_reminder.process(item);
+	}, _lifetime);
 }
 
 Session &Histories::owner() const {
@@ -263,6 +283,13 @@ void Histories::readInboxTill(
 		not_null<History*> history,
 		MsgId tillId,
 		bool force) {
+	// MilliyGram: while a chat is open in ghost preview, never mark it read —
+	// no local read, no server "read" request, so the other side sees no blue
+	// checks and the chat keeps its unread state (zero footprint).
+	if (Mg::GetChatPreview().isPreview(history->peer->id)) {
+		return;
+	}
+
 	Expects(IsServerMsgId(tillId) || (!tillId && !force));
 
 	DEBUG_LOG(("Reading: readInboxTill %1, force %2."
@@ -734,6 +761,10 @@ void Histories::sendReadRequests() {
 	if (_states.empty()) {
 		return;
 	}
+	// MilliyGram: Ghost mode holds back read receipts so the server doesn't see activity.
+	if (Mg::Get().ghostMode()) {
+		return;
+	}
 	const auto now = crl::now();
 	auto next = std::optional<crl::time>();
 	for (auto &[history, state] : _states) {
@@ -842,6 +873,9 @@ void Histories::deleteMessages(
 		not_null<History*> history,
 		const QVector<MTPint> &ids,
 		bool revoke) {
+	// MilliyGram: the user deletes these, so Save Deleted Messages doesn't
+	// keep them and their saved copies and edit history are forgotten.
+	Mg::RememberOwnDeletion(history, ids);
 	sendRequest(history, RequestType::Delete, [=](Fn<void()> finish) {
 		const auto done = [=](const MTPmessages_AffectedMessages &result) {
 			session().api().applyAffectedMessages(history->peer, result);
@@ -963,6 +997,8 @@ void Histories::deleteMessagesByDates(
 	TimeId minDate,
 	TimeId maxDate,
 	bool revoke) {
+	// MilliyGram: the user deletes these days, so their kept copies go too.
+	Mg::ForgetSavedBetween(history, minDate, maxDate);
 	sendRequest(history, RequestType::Delete, [=](Fn<void()> finish) {
 		const auto peer = history->peer;
 		using Flag = MTPmessages_DeleteHistory::Flag;

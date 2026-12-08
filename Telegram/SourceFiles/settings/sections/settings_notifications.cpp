@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/platform/base_platform_info.h"
 #include "boxes/ringtones_box.h"
 #include "core/application.h"
+#include "milliygram/hidden_accounts.h"
 #include "core/version.h"
 #include "data/notify/data_notify_settings.h"
 #include "data/notify/data_peer_notify_volume.h"
@@ -904,7 +905,7 @@ constexpr auto kDefaultDisplayIndex = -1;
 using NotifyView = Core::Settings::NotifyView;
 
 void BuildMultiAccountSection(SectionBuilder &builder) {
-	if (Core::App().domain().accounts().size() < 2) {
+	if (Mg::ListedAccountsCount() < 2) {
 		return;
 	}
 

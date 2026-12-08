@@ -359,6 +359,10 @@ private:
 	object_ptr<Ui::CrossButton> _cancelSearch;
 	object_ptr<Ui::FadeWrapScaled<Ui::IconButton>> _lockUnlock;
 	object_ptr<Ui::FadeWrapScaled<Ui::IconButton>> _addStory;
+	// MilliyGram: quick Ghost-mode toggle in the chat list header.
+	object_ptr<Ui::FadeWrapScaled<Ui::IconButton>> _ghostToggle;
+	// MilliyGram: quick Hide-stories toggle in the chat list header.
+	object_ptr<Ui::FadeWrapScaled<Ui::IconButton>> _hideStoriesToggle;
 
 	std::unique_ptr<Ui::MoreChatsBar> _moreChatsBar;
 

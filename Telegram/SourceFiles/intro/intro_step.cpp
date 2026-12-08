@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_domain.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "milliygram/hidden_accounts_box.h"
 #include "mainwindow.h"
 #include "storage/localstorage.h"
 #include "storage/storage_account.h"
@@ -201,7 +202,7 @@ void Step::finish(const MTPUser &user, QImage &&photo) {
 				&& UserId(user.c_user().vid()) == session->userId()) {
 				_account->logOut();
 				crl::on_main(raw, [=] {
-					Core::App().domain().activate(raw);
+					Mg::OpenAccountFromLogin(raw);
 					Local::sync();
 				});
 				return;
@@ -467,16 +468,20 @@ void Step::paintCover(QPainter &p, int top) {
 	st::introCoverLeft.paint(p, left, coverHeight - st::introCoverLeft.height(), width());
 	st::introCoverRight.paint(p, width() - right - st::introCoverRight.width(), coverHeight - st::introCoverRight.height(), width());
 
-	auto planeLeft = (width() - st::introCoverIcon.width()) / 2 - st::introCoverIconLeft;
-	auto planeTop = top + st::introCoverIconTop;
-	if (top < 0 && !_hasCover) {
-		const auto ratio = float64(st::introPlaneWidth / st::introPlaneHeight);
-		auto deltaLeft = -int(base::SafeRound(ratio * top));
-//		auto deltaTop = top;
-		planeLeft += deltaLeft;
-	//	planeTop += top;
-	}
-	st::introCoverIcon.paint(p, planeLeft, planeTop, width());
+	static const auto kMgLogo = QImage(u":/gui/art/logo_256.png"_q);
+	const auto logoBox = st::introCoverIcon.height();
+	const auto logoPx = logoBox * style::DevicePixelRatio();
+	auto scaledLogo = kMgLogo.scaled(
+		logoPx,
+		logoPx,
+		Qt::KeepAspectRatio,
+		Qt::SmoothTransformation);
+	scaledLogo.setDevicePixelRatio(style::DevicePixelRatio());
+	const auto drawW = scaledLogo.width() / style::DevicePixelRatio();
+	const auto drawH = scaledLogo.height() / style::DevicePixelRatio();
+	const auto logoLeft = (width() - drawW) / 2;
+	const auto logoTop = top + st::introCoverIconTop + (logoBox - drawH) / 2;
+	p.drawImage(logoLeft, logoTop, scaledLogo);
 }
 
 int Step::contentLeft() const {

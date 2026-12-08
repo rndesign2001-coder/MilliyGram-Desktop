@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_box_controller.h"
 #include "calls/calls_instance.h"
 #include "core/application.h"
+#include "milliygram/hidden_accounts.h"
 #include "core/click_handler_types.h"
 #include "core/update_channel.h"
 #include "data/data_changes.h"
@@ -1051,7 +1052,8 @@ OthersUnreadState OtherAccountsUnreadStateCurrent(
 	auto counter = 0;
 	auto allMuted = true;
 	for (const auto &[index, account] : domain.accounts()) {
-		if (account.get() == current) {
+		if (account.get() == current
+			|| Mg::IsHiddenAccount(account.get())) {
 			continue;
 		} else if (const auto session = account->maybeSession()) {
 			counter += session->data().unreadWithMentionsBadge();

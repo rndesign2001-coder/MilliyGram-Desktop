@@ -113,6 +113,7 @@ public:
 		Fn<PeerData*()> peer,
 		FilterCallback &&callback);
 	void setTTLFilter(FilterCallback &&callback);
+	void setTTLDefaultFilter(FilterCallback &&callback);
 	void setPauseInsteadSend(bool pauseInsteadSend);
 
 	[[nodiscard]] bool recordForbidden(bool round) const;
@@ -238,6 +239,7 @@ private:
 	QString _textOnlyRefusal;
 	FilterCallback _startRecordingFilter;
 	FilterCallback _hasTTLFilter;
+	FilterCallback _ttlDefaultFilter;
 
 	base::unique_qptr<QObject> _keyFilterInRecordingState;
 

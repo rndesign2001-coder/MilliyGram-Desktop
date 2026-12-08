@@ -17,6 +17,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_instance.h"
 #include "core/application.h"
 #include "core/crash_reports.h"
+#include "milliygram/hidden_accounts.h"
+#include "milliygram/kept_messages.h"
+#include "milliygram/saved_history.h"
 #include "core/ui_integration.h"
 #include "data/business/data_shortcut_messages.h"
 #include "data/components/credits.h"
@@ -621,6 +624,10 @@ not_null<HistoryItem*> History::createItem(
 		bool detachExistingItem,
 		bool newMessage) {
 	owner().fillMessagePeers(peer->id, message);
+
+	// MilliyGram: hold the server data, to keep it if someone deletes it.
+	Mg::RememberLoaded(&session(), message);
+
 	if (const auto result = owner().message(peer, id)) {
 		if (detachExistingItem) {
 			result->removeMainView(Data::ViewRemovalReason::Detached);
@@ -1530,7 +1537,10 @@ void History::applyServiceChanges(
 			}
 		}
 	}, [&](const MTPDmessageActionConferenceCall &data) {
-		if (!data.is_active() && !data.is_missed() && !item->out()) {
+		if (!data.is_active()
+			&& !data.is_missed()
+			&& !item->out()
+			&& !Mg::IsHiddenAccount(&session().account())) {
 			if (const auto user = item->history()->peer->asUser()) {
 				Core::App().calls().showConferenceInvite(user, item->id);
 			}
@@ -1909,6 +1919,9 @@ void History::addOlderSlice(const QVector<MTPMessage> &slice) {
 	if (slice.isEmpty()) {
 		_loadedAtTop = true;
 		checkLocalMessages();
+
+		// MilliyGram: messages deleted by others take their places again.
+		Mg::KeptHistory::Restore(this);
 		return;
 	}
 	if (const auto newest = maxMsgId()) {
@@ -1931,6 +1944,9 @@ void History::addOlderSlice(const QVector<MTPMessage> &slice) {
 	}
 	checkLocalMessages();
 	checkLastMessage();
+
+	// MilliyGram: messages deleted by others take their places again.
+	Mg::KeptHistory::Restore(this);
 }
 
 void History::addCreatedOlderSlice(
@@ -1984,6 +2000,9 @@ void History::addNewerSlice(const QVector<MTPMessage> &slice) {
 
 	checkLocalMessages();
 	checkLastMessage();
+
+	// MilliyGram: messages deleted by others take their places again.
+	Mg::KeptHistory::Restore(this);
 }
 
 void History::checkLastMessage() {
@@ -4120,6 +4139,9 @@ Data::HistoryMessages &History::messages() {
 			ranges::sort(list);
 		}
 		if (max || (loadedAtTop() && loadedAtBottom())) {
+			// MilliyGram: messages deleted by others take their places again.
+			Mg::KeptHistory::AddToSlice(this, list, { from, till });
+
 			_messages->addSlice(std::move(list), { from, till }, {});
 		}
 	}
@@ -4464,6 +4486,11 @@ std::vector<MsgId> History::collectMessagesFromParticipantToDelete(
 }
 
 void History::clear(ClearType type, bool markEmpty) {
+	if (type != ClearType::Unload) {
+		// MilliyGram: the user clears or deletes the chat, so nothing of its
+		// saved history comes back.
+		Mg::ForgetSavedChat(this);
+	}
 	_unreadBarView = nullptr;
 	_firstUnreadView = nullptr;
 	removeJoinedMessage();

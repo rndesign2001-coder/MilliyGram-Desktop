@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/labels.h"
 #include "ui/wrap/fade_wrap.h"
+#include "milliygram/hidden_accounts_box.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 
@@ -191,7 +192,7 @@ void PhoneWidget::submit() {
 			if (raw->mtp().environment() == account().mtp().environment()
 				&& DigitsOnly(session->user()->phone()) == phoneDigits) {
 				crl::on_main(raw, [=] {
-					Core::App().domain().activate(raw);
+					Mg::OpenAccountFromLogin(raw);
 				});
 				return;
 			}

@@ -86,6 +86,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_web_page.h"
 #include "history/view/controls/history_view_forward_panel.h"
 #include "history/history.h"
+#include "milliygram/chat_preview_state.h"
+#include "milliygram/kept_forward.h"
+#include "milliygram/kept_messages.h"
 #include "history/history_item_components.h"
 #include "history/history_item_helpers.h"
 #include "inline_bots/inline_bot_result.h"
@@ -1528,6 +1531,10 @@ void ApiWrap::markContentsRead(
 		QVector<MTPint>>();
 	markedIds.reserve(items.size());
 	for (const auto &item : items) {
+		// MilliyGram: ghost preview suppresses the "listened/watched" receipt.
+		if (Mg::GetChatPreview().isPreview(item->history()->peer->id)) {
+			continue;
+		}
 		if (!item->markContentsRead(true) || !item->isRegular()) {
 			continue;
 		}
@@ -1556,6 +1563,10 @@ void ApiWrap::markContentsRead(
 }
 
 void ApiWrap::markContentsRead(not_null<HistoryItem*> item) {
+	// MilliyGram: ghost preview suppresses the "listened/watched" receipt.
+	if (Mg::GetChatPreview().isPreview(item->history()->peer->id)) {
+		return;
+	}
 	if (!item->markContentsRead(true) || !item->isRegular()) {
 		return;
 	}
@@ -2417,6 +2428,13 @@ void ApiWrap::deleteHistory(
 			revoke);
 	}
 	if (!justClear) {
+		// MilliyGram: the user deletes or leaves the chat, so nothing of its
+		// saved history comes back, also for a group upgraded from an old
+		// one (a channel's history is only unloaded, see History::clear).
+		Mg::ForgetSavedChat(history);
+		if (const auto migrated = peer->migrateFrom()) {
+			Mg::ForgetSavedChat(_session->data().history(migrated));
+		}
 		_session->data().deleteConversationLocally(peer);
 	} else if (history) {
 		history->clear(History::ClearType::ClearHistory);
@@ -3816,6 +3834,13 @@ void ApiWrap::requestHistory(
 				messageId,
 				slice,
 				result);
+			// MilliyGram: messages deleted by others take their places again.
+			Mg::KeptHistory::AddToSlice(
+				history,
+				parsed.messageIds,
+				parsed.noSkipRange,
+				&parsed.fullCount);
+
 			const auto searchedRange = HistorySearchedRange(
 				result,
 				parsed.noSkipRange,
@@ -4067,6 +4092,18 @@ FullMsgId ApiWrap::forwardMessages(
 		FnMut<void()> &&successCallback,
 		Fn<void(const MessageIdsList&)> sentCallback) {
 	Expects(!draft.items.empty());
+
+	// MilliyGram: the server no longer has the kept deleted messages, so they
+	// go as copies, each in its place among the forwarded ones.
+	if (Mg::ForwardWithKeptCopies(
+			draft,
+			action,
+			successCallback,
+			[=](Data::ResolvedForwardDraft &&part, FnMut<void()> &&done) {
+				forwardMessages(std::move(part), action, std::move(done));
+			})) {
+		return;
+	}
 
 	auto &histories = _session->data().histories();
 
@@ -4583,6 +4620,16 @@ void ApiWrap::sendFiles(
 		auto fileTo = to;
 		if (file.ttlSeconds && !fileTo.options.scheduled) {
 			fileTo.options.ttlSeconds = file.ttlSeconds;
+		}
+		if (round && !file.caption.text.isEmpty()) {
+			auto comment = MessageToSend(action);
+			comment.textWithTags = base::take(file.caption);
+			comment.action.options.effectId = 0;
+			sendMessage(std::move(comment));
+			fileTo.options.starsApproved = std::max(
+				fileTo.options.starsApproved
+					- action.history->peer->starsPerMessageChecked(),
+				0);
 		}
 		tasks.push_back(std::make_unique<FileLoadTask>(FileLoadTask::Args{
 			.session = &session(),

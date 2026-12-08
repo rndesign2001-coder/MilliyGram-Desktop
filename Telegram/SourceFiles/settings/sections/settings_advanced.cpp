@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/connection_box.h"
 #include "boxes/download_path_box.h"
 #include "core/application.h"
+#include "milliygram/hidden_accounts.h"
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
 #include "core/launcher.h"
@@ -371,7 +372,7 @@ void BuildWindowTitleSection(SectionBuilder &builder) {
 	}
 #endif // Q_OS_MACOS
 
-	const auto showAccountName = (Core::App().domain().accountsAuthedCount() > 1)
+	const auto showAccountName = (Mg::ListedAccountsCount() > 1)
 		? builder.addCheckbox({
 			.id = u"advanced/title_account_name"_q,
 			.title = tr::lng_settings_title_account_name(),
@@ -1624,7 +1625,7 @@ void SetupWindowTitleContent(
 		BindTitleChatIconCheckbox(showChatIcon);
 #endif // Q_OS_MACOS
 
-		if (Core::App().domain().accountsAuthedCount() > 1) {
+		if (Mg::ListedAccountsCount() > 1) {
 			const auto showAccountName = addCheckbox(
 				tr::lng_settings_title_account_name(),
 				!content().hideAccountName);

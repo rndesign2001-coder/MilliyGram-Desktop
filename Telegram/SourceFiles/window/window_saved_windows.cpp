@@ -22,6 +22,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_thread.h"
 #include "data/data_user.h"
 #include "dialogs/ui/restore_windows_offer.h"
+#include "milliygram/chat_lock.h"
+#include "milliygram/hidden_accounts.h"
 #include "history/admin_log/history_admin_log_section.h"
 #include "history/view/history_view_chat_section.h"
 #include "history/view/history_view_pinned_section.h"
@@ -1002,7 +1004,9 @@ Main::Session *SavedWindows::sessionFor(const SavedWindow &data) const {
 			break;
 		}
 	}
-	const auto session = account ? account->maybeSession() : nullptr;
+	const auto session = (account && !Mg::IsConcealedAccount(account))
+		? account->maybeSession()
+		: nullptr;
 	if (!session
 		|| (data.userPeer != 0
 			&& session->userPeerId().value != data.userPeer)) {
@@ -1686,6 +1690,11 @@ void SavedWindows::replayChats(
 	for (auto i = 0; i != count; ++i) {
 		const auto thread = step.slots[1 + i];
 		if (!thread || !SeparateWindowThreadAvailable(SeparateId(thread))) {
+			continue;
+		}
+		const auto lockedPeerId = thread->peer()->id;
+		if (Mg::GetChatLock().isLocked(lockedPeerId)
+			&& !Mg::GetChatLock().isUnlocked(lockedPeerId)) {
 			continue;
 		}
 		const auto &saved = step.data.chats[i];

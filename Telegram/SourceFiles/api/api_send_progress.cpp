@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "milliygram/mg_settings.h"
 #include "apiwrap.h"
+#include "milliygram/mg_options.h"
 #include "base/unixtime.h"
 #include "data/data_peer.h"
 #include "data/data_peer_values.h"
@@ -111,6 +112,10 @@ bool SendProgressManager::updated(const Key &key, bool doing) {
 
 void SendProgressManager::send(const Key &key, int progress) {
 	if (skipRequest(key)) {
+		return;
+	}
+	// MilliyGram: Ghost mode suppresses typing/recording activity broadcasts.
+	if (Mg::Get().ghostMode()) {
 		return;
 	}
 	using Type = SendProgressType;

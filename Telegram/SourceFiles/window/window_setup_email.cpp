@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "base/event_filter.h"
 #include "core/application.h"
+#include "milliygram/hidden_accounts.h"
 #include "data/components/promo_suggestions.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
@@ -72,7 +73,7 @@ SetupEmailLockWidget::SetupEmailLockWidget(
 
 	const auto noSkip = state == Data::SetupEmailState::SetupNoSkip;
 	const auto accountsCount = session
-		? session->domain().accountsAuthedCount()
+		? Mg::ListedAccountsCount(&session->account())
 		: 0;
 
 	if (!window->isPrimary()) {
@@ -633,7 +634,7 @@ void SetupEmailLockWidget::showAccountsMenu() {
 	const auto accounts = session->domain().orderedAccounts();
 
 	for (const auto &account : accounts) {
-		if (!account->sessionExists()) {
+		if (!Mg::IsListedAccount(account, &session->account())) {
 			continue;
 		}
 		const auto user = account->session().user();

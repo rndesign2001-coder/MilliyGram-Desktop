@@ -1,0 +1,32 @@
+/*
+This file is part of MilliyGram Desktop,
+an unofficial Telegram client based on Telegram Desktop.
+*/
+using "ui/basic.style";
+using "ui/widgets/widgets.style";
+using "settings/settings.style";
+using "info/info.style";
+using "ui/chat/chat.style";
+
+// A message's menu: its edit history (a clock with a pen, as Android's).
+milliygramMenuIconEditHistory: icon {{ "menu/edited_status", menuIconColor }};
+
+// A chat's "Deleted messages" screen.
+milliygramDeletedClear: IconButton(infoTopBarMenu) {
+	icon: icon {{ "menu/delete", boxTitleCloseFg }};
+	iconOver: icon {{ "menu/delete", boxTitleCloseFgOver }};
+	iconPosition: point(-1px, -1px);
+}
+milliygramDeletedSubtitle: FlatLabel(defaultFlatLabel) {
+	textFg: windowSubTextFg;
+	maxHeight: 20px;
+	style: TextStyle(defaultTextStyle) {
+		font: font(13px);
+	}
+}
+milliygramDeletedNameSkip: 2px;
+milliygramDeletedDateSkip: 2px;
+milliygramDeletedEmptyWidth: 300px;
+milliygramDeletedEmptyPadding: margins(16px, 12px, 16px, 13px);
+milliygramDeletedEmptySkip: 4px;
+milliygramDeletedEmptyTitleFont: font(14px semibold);

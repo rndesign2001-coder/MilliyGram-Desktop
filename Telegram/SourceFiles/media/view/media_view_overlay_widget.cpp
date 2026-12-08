@@ -36,6 +36,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
 #include "data/components/sponsored_messages.h"
+#include "data/data_story.h"
+#include "milliygram/mg_options.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
@@ -2554,6 +2556,18 @@ void OverlayWidget::fillContextMenuActions(
 				: &st::mediaMenuIconDownload));
 	}
 
+	// MilliyGram: "Save story" — download any story regardless of the author's
+	// save restriction or the Premium gate. Always available; shown only when
+	// the normal save isn't already offered to the user.
+	if (story
+		&& !story->canDownloadChecked()
+		&& !story->unsupported()) {
+		addAction(
+			tr::lng_mg_save_story(tr::now),
+			[=] { saveAs(true); },
+			&st::mediaMenuIconDownload);
+	}
+
 	if (const auto overviewType = computeOverviewType()) {
 		const auto text = _document
 			? tr::lng_mediaview_files_all(tr::now)
@@ -3472,13 +3486,17 @@ void OverlayWidget::notifyFileDialogShown(bool shown) {
 	_helper->notifyFileDialogShown(shown);
 }
 
-void OverlayWidget::saveAs() {
-	if (showCopyMediaRestriction(true)) {
-		return;
-	} else if (hasCopyMediaRestriction()) {
-		Assert(_stories != nullptr);
-		showPremiumDownloadPromo();
-		return;
+void OverlayWidget::saveAs(bool force) {
+	// MilliyGram: force skips both the author save-restriction and the Premium
+	// gate, letting "Save story" download any story (parity with Android).
+	if (!force) {
+		if (showCopyMediaRestriction(true)) {
+			return;
+		} else if (hasCopyMediaRestriction()) {
+			Assert(_stories != nullptr);
+			showPremiumDownloadPromo();
+			return;
+		}
 	}
 	QString file;
 	if (_document) {

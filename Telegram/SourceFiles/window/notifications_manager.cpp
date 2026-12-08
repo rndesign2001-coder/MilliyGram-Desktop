@@ -33,6 +33,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_components.h"
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
+#include "milliygram/hidden_accounts.h"
+#include "milliygram/reminder.h"
 #include "main/main_account.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
@@ -393,7 +395,9 @@ System::SkipState System::computeSkipState(
 			.silent = (forceSilent
 				|| !messageType
 				|| item->isSilent()
-				|| notifySettings->sound(thread).none),
+				|| notifySettings->sound(thread).none
+				// MilliyGram: the unread message reminder rings itself.
+				|| (messageType && Mg::ReminderSilences(item))),
 		};
 	};
 	const auto showForMuted = messageType
@@ -406,6 +410,8 @@ System::SkipState System::computeSkipState(
 		return { SkipState::Skip };
 	} else if (!Core::App().settings().notifyFromAll()
 		&& &thread->session().account() != &Core::App().domain().active()) {
+		return { SkipState::Skip };
+	} else if (Mg::IsHiddenAccount(&thread->session().account())) {
 		return { SkipState::Skip };
 	}
 
@@ -1418,17 +1424,7 @@ Manager::ContextId Manager::SublistContextId(
 TextWithEntities Manager::addTargetAccountName(
 		TextWithEntities title,
 		not_null<Main::Session*> session) {
-	const auto add = [&] {
-		for (const auto &[index, account] : Core::App().domain().accounts()) {
-			if (const auto other = account->maybeSession()) {
-				if (other != session) {
-					return true;
-				}
-			}
-		}
-		return false;
-	}();
-	if (!add) {
+	if (Mg::ListedAccountsCount(&session->account()) < 2) {
 		return title;
 	}
 	return title.append(accountNameSeparator()).append(

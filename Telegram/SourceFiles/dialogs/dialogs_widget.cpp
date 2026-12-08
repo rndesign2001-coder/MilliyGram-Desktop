@@ -94,6 +94,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/ui_utility.h"
 #include "window/window_columns.h"
 #include "window/window_connecting_widget.h"
+#include "milliygram/mg_options.h"
 #include "window/window_controller.h"
 #include "window/window_main_menu.h"
 #include "window/window_session_controller.h"
@@ -252,6 +253,12 @@ Widget::Widget(
 	_searchControls,
 	object_ptr<Ui::IconButton>(this, st::dialogsAddStory))
 , _chatsFilterForTopBarSuggestion(controller->activeChatsFilterCurrent())
+, _ghostToggle(
+	_searchControls,
+	object_ptr<Ui::IconButton>(this, st::dialogsGhost))
+, _hideStoriesToggle(
+	_searchControls,
+	object_ptr<Ui::IconButton>(this, st::dialogsHideStories))
 , _scroll(this)
 , _scrollToTop(_scroll, st::dialogsToUp)
 , _stories((_layout != Layout::Child)
@@ -298,6 +305,39 @@ Widget::Widget(
 	_scrollToTop->raise();
 	_lockUnlock->toggle(false, anim::type::instant);
 	_addStory->toggle(false, anim::type::instant);
+
+	// MilliyGram: quick Ghost-mode toggle next to search — always shown. Click
+	// flips Ghost mode, and the icon reflects whether Ghost mode is active.
+	_ghostToggle->toggle(true, anim::type::instant);
+	_ghostToggle->entity()->setClickedCallback([=] {
+		Mg::Get().setGhostMode(!Mg::Get().ghostMode());
+	});
+	Mg::Get().ghostModeValue(
+	) | rpl::on_next([=](bool active) {
+		_ghostToggle->entity()->setIconOverride(
+			active ? &st::dialogsGhostActiveIcon : nullptr,
+			active ? &st::dialogsGhostActiveIconOver : nullptr);
+	}, lifetime());
+
+	// MilliyGram: quick Hide-stories toggle next to Ghost — always shown. Click
+	// flips Hide-stories, and the icon reflects whether stories are hidden.
+	_hideStoriesToggle->toggle(true, anim::type::instant);
+	_hideStoriesToggle->entity()->setClickedCallback([=] {
+		Mg::Get().setHideStories(!Mg::Get().hideStories());
+	});
+	Mg::Get().hideStoriesValue(
+	) | rpl::on_next([=](bool active) {
+		_hideStoriesToggle->entity()->setIconOverride(
+			active ? &st::dialogsHideStoriesActiveIcon : nullptr,
+			active ? &st::dialogsHideStoriesActiveIconOver : nullptr);
+	}, lifetime());
+
+	// MilliyGram: row times are cached until the next paint, so repaint the
+	// list right away when "Show seconds" flips.
+	Mg::Get().showSecondsChanges(
+	) | rpl::on_next([=] {
+		_inner->update();
+	}, lifetime());
 
 	_inner->updated(
 	) | rpl::on_next([=] {
@@ -656,6 +696,7 @@ Widget::Widget(
 	setupSwipeBack();
 
 	if (session().settings().dialogsFiltersEnabled()
+		&& !Mg::Get().hideFolderTabs()
 		&& (Core::App().settings().chatFiltersHorizontal()
 			|| !controller->enoughSpaceForFilters())) {
 		toggleFiltersMenu(true);
@@ -925,6 +966,12 @@ void Widget::chosenRow(const ChosenRow &row) {
 		return;
 	} else if (userpicCommunity) {
 		controller()->showPeerInfo(userpicCommunity);
+		return;
+	} else if (history
+		&& row.userpicClick
+		&& (row.message.fullId.msg == ShowAtUnreadMsgId)
+		&& Mg::Get().avatarOpensProfile()) {
+		controller()->showPeerInfo(history->peer);
 		return;
 	} else if (history
 		&& !row.message.fullId
@@ -1701,6 +1748,12 @@ void Widget::setupStories() {
 	}, lifetime());
 
 	_stories->emptyValue() | rpl::skip(1) | rpl::on_next([=] {
+		updateStoriesVisibility();
+	}, lifetime());
+
+	// MilliyGram: hide the whole stories strip when the user enables "Hide stories".
+	Mg::Get().hideStoriesChanges(
+	) | rpl::on_next([=] {
 		updateStoriesVisibility();
 	}, lifetime());
 
@@ -2849,6 +2902,7 @@ void Widget::updateStoriesVisibility(anim::type animated) {
 		|| (widthAnimation && _openedFolder)
 		|| _childList
 		|| _stories->empty()
+		|| Mg::Get().hideStories()
 		|| (pulledDown && hiddenAnimated);
 	const auto hidden = hiddenInstant || hiddenAnimated;
 	const auto changed = (_stories->toggledHidden() != hidden);
@@ -4684,9 +4738,15 @@ void Widget::updateControlsGeometry() {
 		+ st::dialogsFilterPadding.x();
 	const auto filterRight = st::dialogsFilterSkip
 		+ st::dialogsFilterPadding.x();
+	// MilliyGram: reserve room for the always-on quick Ghost / Hide-stories
+	// toggles, so the search field shrinks instead of being overlapped.
+	const auto ghostWidth = st::dialogsGhost.width;
+	const auto storiesWidth = st::dialogsHideStories.width;
 	const auto filterWidth = std::max(ratiow, smallw)
 		- filterLeft
-		- filterRight;
+		- filterRight
+		- ghostWidth
+		- storiesWidth;
 	const auto filterAreaHeight = st::topBarHeight;
 	_searchControls->setGeometry(0, filterAreaTop, ratiow, filterAreaHeight);
 	if (_subsectionTopBar) {
@@ -4726,6 +4786,12 @@ void Widget::updateControlsGeometry() {
 
 	auto right = filterLeft + filterWidth;
 	_cancelSearch->moveToLeft(right - _cancelSearch->width(), _search->y());
+	// MilliyGram quick toggles sit in the reserved gap just past the search
+	// field's edge: Ghost first, then Hide-stories right after it.
+	_ghostToggle->moveToLeft(right, st::dialogsFilterPadding.y());
+	_hideStoriesToggle->moveToLeft(
+		right + ghostWidth,
+		st::dialogsFilterPadding.y());
 	right -= _jumpToDate->width();
 	_jumpToDate->moveToLeft(right, _search->y());
 	right -= _chooseFromUser->width();

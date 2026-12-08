@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_stories.h"
 #include "milliygram/mg_settings.h"
 
+#include "milliygram/mg_options.h"
 #include "apiwrap.h"
 #include "base/const_string.h"
 #include "base/unixtime.h"
@@ -1260,6 +1261,13 @@ void Stories::loadAround(FullStoryId id, StoriesContext context) {
 }
 
 void Stories::markAsRead(FullStoryId id, bool viewed) {
+	// MilliyGram: Ghost mode, and its stories-only variant, never marks a
+	// foreign story as viewed, so its author won't see that we watched it
+	// (and no view is counted). The story stays unread locally, matching
+	// the Android pro behavior.
+	if (Mg::Get().ghostMode() || Mg::Get().ghostStory()) {
+		return;
+	}
 	if (id.peer == _owner->session().userPeerId()) {
 		setViewedSelfTill(id.story);
 		return;

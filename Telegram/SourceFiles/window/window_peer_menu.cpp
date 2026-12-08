@@ -54,6 +54,18 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/share_message_phrase_factory.h"
 #include "core/application.h"
 #include "core/ui_integration.h"
+#include "milliygram/chat_preview_state.h"
+#include "milliygram/mg_options.h"
+#include "milliygram/hidden_accounts.h"
+#include "milliygram/one_time_voice.h"
+#include "milliygram/chat_lock.h"
+#include "milliygram/chat_lock_box.h"
+#include "milliygram/join_all_accounts.h"
+#include "milliygram/kept_messages.h"
+#include "milliygram/sections/deleted_messages_section.h"
+#include "milliygram/join_requests_box.h"
+#include "main/main_domain.h"
+#include "main/main_account.h"
 #include "data/components/scheduled_messages.h"
 #include "data/components/welcome_messages.h"
 #include "data/notify/data_notify_settings.h"
@@ -343,6 +355,14 @@ private:
 	void addToggleTopicClosed();
 	void addExportChat();
 	void addTranslate();
+	void addMgChatPreview();
+	void addMgOneTimeVoice();
+	void addMgJoinAllAccounts();
+	void addMgJoinRequests();
+	void addMgDeletedMessages();
+	void addMgChatLock();
+	void addMgSubmenu();
+	void fillMgActions();
 	void addReport();
 	void addNewContact();
 	void addShareContact();
@@ -1144,6 +1164,201 @@ void Filler::addTranslate() {
 	_addAction(tr::lng_context_translate(tr::now), [=] {
 		history->peer->saveTranslationDisabled(false);
 	}, &st::menuIconTranslate);
+}
+
+void Filler::addMgOneTimeVoice() {
+	// One-time voice only exists where Telegram offers view-once: a private
+	// chat with a real user (not yourself, not a bot). Mirrors the TTL filter.
+	if (!_peer || _topic || _sublist) {
+		return;
+	}
+	const auto user = _peer->asUser();
+	if (!user || user->isSelf() || user->isBot()) {
+		return;
+	}
+	const auto peerId = _peer->id;
+	const auto enabled = Mg::GetOneTimeVoice().isEnabled(peerId);
+	_addAction(enabled
+		? tr::lng_mg_one_time_voice_on(tr::now)
+		: tr::lng_mg_one_time_voice(tr::now), [=] {
+		Mg::GetOneTimeVoice().toggle(peerId);
+	}, &st::menuIconTTL);
+}
+
+void Filler::addMgJoinAllAccounts() {
+	// Join a public channel/group with every other logged-in account at once.
+	if (!_peer || _topic || _sublist) {
+		return;
+	}
+	const auto channel = _peer->asChannel();
+	if (!channel
+		|| channel->username().isEmpty()
+		|| Mg::ListedAccountsCount(&_controller->session().account()) < 2) {
+		return;
+	}
+	const auto controller = _controller;
+	_addAction(tr::lng_mg_join_all_accounts(tr::now), [=] {
+		Mg::JoinChannelOnAllAccounts(controller, channel);
+	}, &st::menuIconInvite);
+}
+
+void Filler::addMgJoinRequests() {
+	// Bulk approve/decline accumulated join requests in a managed channel.
+	if (!_peer || _topic || _sublist) {
+		return;
+	}
+	const auto channel = _peer->asChannel();
+	if (!channel || !channel->canAddMembers()) {
+		return;
+	}
+	const auto controller = _controller;
+	const auto peer = _peer;
+	_addAction(tr::lng_mg_join_requests(tr::now), [=] {
+		controller->show(Box(Mg::JoinRequestsBox, controller, peer));
+	}, &st::menuIconInvite);
+}
+
+void Filler::addMgChatPreview() {
+	// Ghost preview: open a chat to read it without sending any read receipt
+	// (no blue checks, no "listened/watched"). Suppression is scoped to this
+	// peer and auto-clears the moment the user navigates to another chat.
+	if (!_peer || _topic || _sublist) {
+		return;
+	}
+	const auto peer = _peer;
+	const auto controller = _controller;
+	_addAction(tr::lng_mg_chat_preview(tr::now), [=] {
+		Mg::GetChatPreview().setActive(peer->id);
+		controller->activeChatChanges(
+		) | rpl::filter([=](const Dialogs::Key &key) {
+			return (key.peer() != peer);
+		}) | rpl::take(1) | rpl::on_next([=](const Dialogs::Key &) {
+			Mg::GetChatPreview().clear();
+		}, controller->lifetime());
+		controller->showPeerHistory(peer);
+	}, &st::menuIconStealth);
+}
+
+void Filler::addMgDeletedMessages() {
+	// The messages others deleted in this chat, kept on this device: also
+	// the ones that no longer show in it.
+	if (!_peer || _topic || _sublist) {
+		return;
+	}
+	const auto peer = _peer;
+	if (!Mg::Get().saveDeletedMsg()
+		&& Mg::GetKept(&peer->session()).list(peer->id).empty()) {
+		return;
+	}
+	const auto controller = _controller;
+	_addAction(tr::lng_mg_deleted_messages(tr::now), [=] {
+		Mg::ShowDeletedMessages(controller, peer);
+	}, &st::menuIconDelete);
+}
+
+void Filler::addMgChatLock() {
+	// Per-chat lock. Toggles in the chat's menu: when unlocked, offers to lock
+	// with either the shared "common" passcode or a separate per-chat one; when
+	// locked, removes the lock. Opening a locked chat is gated behind the
+	// passcode by SessionController::showPeerHistory.
+	if (!_peer || _topic || _sublist) {
+		return;
+	}
+	const auto peerId = _peer->id;
+	const auto controller = _controller;
+	const auto locked = Mg::GetChatLock().isLocked(peerId);
+
+	// Removing the lock or changing the chat's own password needs the
+	// chat's passcode, unless it was given to open the chat just now: this
+	// menu is in the chats list too, where the chat isn't opened.
+	const auto withPasscode = [=](Fn<void()> done) {
+		if (Mg::GetChatLock().isUnlocked(peerId)) {
+			done();
+			return;
+		}
+		controller->show(Box(Mg::ChatLockVerifyBox, peerId, [=] {
+			// After the passcode box is gone, not from inside its submit.
+			crl::on_main(controller, done);
+		}));
+	};
+
+	_addAction(locked
+		? tr::lng_mg_chat_unlock(tr::now)
+		: tr::lng_mg_chat_lock(tr::now), [=] {
+		if (Mg::GetChatLock().isLocked(peerId)) {
+			withPasscode([=] {
+				Mg::GetChatLock().unlock(peerId);
+				controller->showToast(tr::lng_mg_chat_unlocked(tr::now));
+			});
+			return;
+		}
+		controller->show(Box(Mg::ChatLockChoiceBox, [=](bool individual) {
+			auto &lock = Mg::GetChatLock();
+			if (!individual && lock.hasCommonPassword()) {
+				// Reuse the existing shared passcode — no new one needed.
+				lock.addCommonLock(peerId);
+				lock.markUnlocked(peerId);
+				controller->showToast(tr::lng_mg_chat_locked(tr::now));
+				return;
+			}
+			controller->show(Box(
+				Mg::ChatLockCreateBox,
+				peerId,
+				individual,
+				[=] {
+					controller->showToast(tr::lng_mg_chat_locked(tr::now));
+				}));
+		}));
+	}, &st::menuIconLock);
+
+	// A chat on its own password can have it changed here; the common one
+	// is changed in Settings > MilliyGram > Chat lock.
+	if (locked && Mg::GetChatLock().isIndividual(peerId)) {
+		_addAction(tr::lng_mg_chat_lock_change_own(tr::now), [=] {
+			withPasscode([=] {
+				controller->show(Box(
+					Mg::ChatLockCreateBox,
+					peerId,
+					true,
+					[=] {
+						controller->showToast(
+							tr::lng_mg_chat_lock_own_changed(tr::now));
+					}));
+			});
+		}, &st::menuIconPermissions);
+	}
+}
+
+void Filler::fillMgActions() {
+	addMgOneTimeVoice();
+	addMgJoinAllAccounts();
+	addMgJoinRequests();
+	addMgDeletedMessages();
+	addMgChatLock();
+}
+
+void Filler::addMgSubmenu() {
+	// MilliyGram's tools for the chat go in one submenu, so they don't crowd
+	// Telegram's own items. A single one goes in the menu itself. The chat ID
+	// and the jump to the first message stay outside it.
+	auto test = Ui::PopupMenu(nullptr);
+	const auto testCallback = Ui::Menu::CreateAddActionCallback(&test);
+	Filler(_controller, _request, testCallback).fillMgActions();
+	if (test.actions().size() < 2) {
+		fillMgActions();
+		return;
+	}
+	const auto controller = _controller;
+	const auto request = _request;
+	_addAction(PeerMenuCallback::Args{
+		.text = tr::lng_mg_features(tr::now),
+		.handler = nullptr,
+		.icon = &st::menuIconShowInFolder,
+		.fillSubmenu = [=](not_null<Ui::PopupMenu*> menu) {
+			const auto callback = Ui::Menu::CreateAddActionCallback(menu);
+			Filler(controller, request, callback).fillMgActions();
+		},
+	});
 }
 
 void Filler::addReport() {
@@ -1976,6 +2191,7 @@ void Filler::fillContextMenuActions() {
 	}
 	addToggleMuteSubmenu(false);
 	addToggleUnreadMark();
+	addMgChatPreview();
 	addToggleTopicClosed();
 	addToggleFolder();
 	if (const auto user = _peer->asUser()) {
@@ -2024,6 +2240,7 @@ void Filler::fillHistoryActions() {
 	addDirectMessages();
 	addExportChat();
 	addTranslate();
+	addMgSubmenu();
 	addReport();
 	addClearHistory();
 	addDeleteChat();

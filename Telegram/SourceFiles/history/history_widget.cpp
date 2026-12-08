@@ -8,6 +8,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_widget.h"
 
 #include "milliygram/mg_settings.h"
+#include "milliygram/confirm_send.h"
+#include "milliygram/one_time_voice.h"
 #include "api/api_bot.h"
 #include "api/api_chat_participants.h"
 #include "api/api_compose_with_ai.h"
@@ -1392,6 +1394,13 @@ void HistoryWidget::initVoiceRecordBar() {
 			}
 		}
 		return false;
+	});
+
+	_voiceRecordBar->setTTLDefaultFilter([=] {
+		// MilliyGram "One-time voice": new recordings in this chat start
+		// view-once when its toggle is on.
+		const auto peer = _history ? _history->peer.get() : nullptr;
+		return peer && Mg::GetOneTimeVoice().isEnabled(peer->id);
 	});
 
 	const auto applyLocalDraft = [=] {
@@ -6003,6 +6012,12 @@ void HistoryWidget::sendVoice(const VoiceToSend &data) {
 	if (!canWriteMessage() || data.bytes.isEmpty() || !_history) {
 		return;
 	}
+	if (!data.options.starsApproved
+		&& Mg::AskBeforeSendingVoice(
+			controller()->uiShow(),
+			crl::guard(this, [=] { sendVoice(data); }))) {
+		return;
+	}
 
 	const auto withPaymentApproved = [=](int approved) {
 		if (data.outdated && data.outdated()) {
@@ -9848,6 +9863,13 @@ void HistoryWidget::sendInlineResult(InlineBots::ResultSelected result) {
 			replyTo().messageId)) {
 		return;
 	}
+	if (!result.options.starsApproved
+		&& Mg::AskBeforeSendingInline(
+			controller()->uiShow(),
+			result.result.get(),
+			crl::guard(this, [=] { sendInlineResult(result); }))) {
+		return;
+	}
 
 	const auto withPaymentApproved = [=](int approved) {
 		auto copy = result;
@@ -10510,6 +10532,15 @@ bool HistoryWidget::sendExistingDocument(
 		|| !_canSendMessages
 		|| (!ephemeralReply && showSlowmodeError())
 		|| ShowSendPremiumError(controller(), document)) {
+		return false;
+	}
+	if (!messageToSend.action.options.starsApproved
+		&& Mg::AskBeforeSendingDocument(
+			controller()->uiShow(),
+			document,
+			crl::guard(this, [=] {
+				sendExistingDocument(document, messageToSend, localId);
+			}))) {
 		return false;
 	}
 	if (!ephemeralReply) {

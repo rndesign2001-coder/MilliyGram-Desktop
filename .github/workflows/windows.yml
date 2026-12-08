@@ -28,7 +28,7 @@ jobs:
 
     env:
       PREPARE_PATH: "Telegram/build/prepare/prepare.py"
-      MG_VERSION: "2.0.0"
+      MG_VERSION: "2.1.0"
 
     defaults:
       run:

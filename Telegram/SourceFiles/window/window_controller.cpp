@@ -562,8 +562,9 @@ void Controller::invokeForSessionController(
 	if (accountSession) {
 		return callback(accountSession);
 	}
-	_id.account->domain().activate(std::move(account));
-	if (_sessionController) {
+	_id.account->domain().activate(account);
+	if (_sessionController
+		&& &_sessionController->session().account() == account.get()) {
 		callback(_sessionController.get());
 	}
 }

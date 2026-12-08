@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/history_item.h"
 
+#include "milliygram/mg_options.h"
+#include "milliygram/edit_history.h"
 #include "api/api_premium.h"
 #include "api/api_sensitive_content.h"
 #include "api/api_text_entities.h"
@@ -2450,6 +2452,27 @@ void HistoryItem::applyEdition(HistoryMessageEdition &&edition) {
 		&& !edition.useSameReactions) {
 		return;
 	}
+
+	// MilliyGram: remember the text this message had before the edit, so the
+	// user can review its full edit history. Only of others' messages: the
+	// user knows what they wrote themselves.
+	if (Mg::Get().saveEditHistory()
+		&& edition.editDate != -1
+		&& IsServerMsgId(id)
+		&& !out()
+		&& !isLocalUpdateMedia()) {
+		// An empty one too: a caption added to a photo, as on Android.
+		const auto &previous = originalText();
+		if (previous.text != edition.textWithEntities.text) {
+			const auto edited = Get<HistoryMessageEdited>();
+			Mg::GetEdits(&_history->session()).recordEdit(
+				_history->peer->id,
+				id,
+				previous.text,
+				edited ? edited->date : date());
+		}
+	}
+
 	history()->session().ephemeralMessages().revertAnchored(this);
 
 	int keyboardTop = -1;

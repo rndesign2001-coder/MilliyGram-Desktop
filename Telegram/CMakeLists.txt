@@ -228,18 +228,69 @@ PRIVATE
     api/api_self_destruct.cpp
     api/api_self_destruct.h
     api/api_send_progress.cpp
+    milliygram/auto_accept_join.cpp
+    milliygram/auto_accept_join.h
+    milliygram/auto_answer.cpp
+    milliygram/auto_answer.h
+    milliygram/chat_lock.cpp
+    milliygram/chat_lock.h
+    milliygram/chat_lock_box.cpp
+    milliygram/chat_lock_box.h
+    milliygram/chat_preview_state.cpp
+    milliygram/chat_preview_state.h
+    milliygram/clock_format.cpp
+    milliygram/clock_format.h
+    milliygram/confirm_send.cpp
+    milliygram/confirm_send.h
+    milliygram/deleted_msg.cpp
+    milliygram/deleted_msg.h
+    milliygram/edit_history.cpp
+    milliygram/edit_history.h
+    milliygram/hidden_accounts.cpp
+    milliygram/hidden_accounts.h
+    milliygram/hidden_accounts_box.cpp
+    milliygram/hidden_accounts_box.h
+    milliygram/join_all_accounts.cpp
+    milliygram/join_all_accounts.h
+    milliygram/join_requests_box.cpp
+    milliygram/join_requests_box.h
+    milliygram/kept_forward.cpp
+    milliygram/kept_forward.h
+    milliygram/kept_messages.cpp
+    milliygram/kept_messages.h
+    milliygram/message_cache.cpp
+    milliygram/message_cache.h
     milliygram/mg_autodelete.cpp
     milliygram/mg_autodelete.h
     milliygram/mg_forward.cpp
     milliygram/mg_forward.h
+    milliygram/mg_lang.cpp
+    milliygram/mg_lang.h
     milliygram/mg_members.cpp
     milliygram/mg_members.h
+    milliygram/mg_options.cpp
+    milliygram/mg_options.h
     milliygram/mg_panels.cpp
     milliygram/mg_panels.h
     milliygram/mg_settings.cpp
     milliygram/mg_settings.h
     milliygram/mg_themes.cpp
     milliygram/mg_themes.h
+    milliygram/one_time_voice.cpp
+    milliygram/one_time_voice.h
+    milliygram/photo_to_text.cpp
+    milliygram/photo_to_text.h
+    milliygram/photo_to_text_win.cpp
+    milliygram/reminder.cpp
+    milliygram/reminder.h
+    milliygram/saved_history.cpp
+    milliygram/saved_history.h
+    milliygram/sections/deleted_messages_section.cpp
+    milliygram/sections/deleted_messages_section.h
+    milliygram/sections/edit_history_section.cpp
+    milliygram/sections/edit_history_section.h
+    milliygram/sections/settings_milliygram.cpp
+    milliygram/sections/settings_milliygram.h
     api/api_send_progress.h
     api/api_sending.cpp
     api/api_sending.h

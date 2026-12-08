@@ -58,6 +58,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_cloud_manager.h"
 #include "lang/lang_hardcoded.h"
 #include "lang/lang_instance.h"
+#include "milliygram/mg_lang.h"
+#include "milliygram/hidden_accounts.h"
 #include "inline_bots/bot_attach_web_view.h"
 #include "mainwidget.h"
 #include "tray.h"
@@ -323,6 +325,9 @@ void Application::run() {
 	_notifications = std::make_unique<Window::Notifications::System>();
 
 	startLocalStorage();
+
+	Mg::SetupLang(); // Inject uz/ru translations once the lang pack is loaded.
+	Mg::SetupHiddenAccounts();
 
 	style::SetCustomFont(settings().customFontFamily());
 	style::internal::StartFonts();
@@ -2033,6 +2038,7 @@ QWidget *Application::getFileDialogParent() {
 }
 
 void Application::notifyFileDialogShown(bool shown) {
+	Mg::HiddenAccountsFileDialogShown(shown);
 	if (_mediaView) {
 		_mediaView->notifyFileDialogShown(shown);
 	}

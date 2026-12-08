@@ -9,6 +9,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "milliygram/mg_settings.h"
 
+#include "milliygram/auto_accept_join.h"
+#include "milliygram/mg_options.h"
 #include "api/api_authorizations.h"
 #include "api/api_chat_participants.h"
 #include "api/api_global_privacy.h"
@@ -76,6 +78,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "tgw/tgw_storage.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/text/format_values.h" // Ui::FormatPhone
+#include "base/call_delayed.h"
 #include "wallet/wallet_panel.h"
 #include "wallet/wallet_session.h"
 #include "wallet/wallet_transfer_messages.h"
@@ -284,6 +287,28 @@ Updates::Updates(not_null<Main::Session*> session)
 	)).done([=](const MTPupdates_State &result) {
 		stateDone(result);
 	}).send();
+
+	Mg::Get().ghostModeChanges(
+	) | rpl::on_next([=](bool) {
+		updateOnline();
+	}, _lifetime);
+
+	// MilliyGram: sending a message makes the server briefly mark us online
+	// (sending implies activity), which would light up the online dot even
+	// with ghost mode on. Re-assert offline ~1s after each outgoing message.
+	session->changes().messageUpdates(
+		Data::MessageUpdate::Flag::NewAdded
+	) | rpl::filter([](const Data::MessageUpdate &update) {
+		return update.item->out() && Mg::Get().ghostMode();
+	}) | rpl::on_next([=](const Data::MessageUpdate &) {
+		base::call_delayed(crl::time(1000), _session, [=] {
+			if (Mg::Get().ghostMode()) {
+				api().request(MTPaccount_UpdateStatus(
+					MTP_bool(true)
+				)).send();
+			}
+		});
+	}, _lifetime);
 
 	using namespace rpl::mappers;
 	session->changes().peerUpdates(
@@ -2463,6 +2488,7 @@ void Updates::feedUpdate(const MTPUpdate &update) {
 			} else if (const auto channel = peer->asChannel()) {
 				channel->setPendingRequestsCount(count, requesters);
 			}
+			Mg::GetAutoAcceptJoin().process(peer, count);
 		}
 	} break;
 

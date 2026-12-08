@@ -24,6 +24,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "lottie/lottie_icon.h"
 #include "main/main_session.h"
+#include "milliygram/mg_options.h"
+#include "milliygram/clock_format.h"
+#include "milliygram/deleted_msg.h"
 #include "ui/chat/chat_style.h"
 #include "ui/chat/message_bubble.h"
 #include "ui/effects/reaction_fly_animation.h"
@@ -153,6 +156,7 @@ int BottomInfo::firstLineWidth() const {
 
 bool BottomInfo::isWide() const {
 	return (_data.flags & Data::Flag::Edited)
+		|| !_data.mgDeletedBy.isEmpty() // MilliyGram: "Deleted" mark.
 		|| _data.scheduleRepeatPeriod
 		|| !_data.author.isEmpty()
 		|| !_views.isEmpty()
@@ -489,12 +493,18 @@ void BottomInfo::layout() {
 }
 
 void BottomInfo::layoutDateText() {
-	const auto updated = (_data.flags & Data::Flag::Updated);
-	const auto editedPrimary = !updated
+	// MilliyGram: a message kept by Save Deleted Messages says "Deleted"
+	// before its time, in place of "edited", as on Android.
+	const auto deleted = !_data.mgDeletedBy.isEmpty();
+	const auto updated = !deleted && (_data.flags & Data::Flag::Updated);
+	const auto editedPrimary = !deleted
+		&& !updated
 		&& (_data.flags & Data::Flag::EditedPrimary)
 		&& !(_data.flags & Data::Flag::ForwardedDate);
 	const auto edited = editedPrimary
 		? QString()
+		: deleted
+		? (_data.mgDeletedBy + ' ')
 		: updated
 		? (tr::lng_ephemeral_updated(tr::now) + ' ')
 		: (_data.flags & Data::Flag::Edited)
@@ -511,7 +521,7 @@ void BottomInfo::layoutDateText() {
 		: edited + ((_data.flags
 			& (Data::Flag::ForwardedDate | Data::Flag::FullDate))
 		? Ui::FormatDateTimeSavedFrom(_data.date)
-		: QLocale().toString(_data.date.time(), QLocale::ShortFormat));
+		: Mg::ClockText(_data.date.time()));
 	const auto afterAuthor = prefix + date;
 	const auto afterAuthorWidth = st::msgDateFont->width(afterAuthor);
 	const auto authorWidth = st::msgDateFont->width(author);
@@ -521,13 +531,14 @@ void BottomInfo::layoutDateText() {
 	const auto name = _authorElided
 		? st::msgDateFont->elided(author, maxWidth - afterAuthorWidth)
 		: author;
-	const auto full = (_data.flags & Data::Flag::Sponsored)
+	const auto datePart = (_data.flags & Data::Flag::Sponsored)
 		? QString()
 		: (_data.flags & Data::Flag::Imported)
 		? (date + ' ' + tr::lng_imported(tr::now))
 		: name.isEmpty()
 		? date
 		: (name + afterAuthor);
+	const auto full = datePart;
 	auto helper = Ui::Text::CustomEmojiHelper(
 		Core::TextContext({ .session = &_reactionsOwner->session() }));
 	auto marked = TextWithEntities();
@@ -706,6 +717,25 @@ BottomInfo::Data BottomInfoDataFromMessage(not_null<Message*> message) {
 	}
 	if (IsAnchoredEphemeral(item)) {
 		result.flags |= Flag::Updated;
+	}
+	// MilliyGram: mark messages preserved by Save Deleted Messages.
+	if (Mg::Get().saveDeletedMsg()) {
+		const auto history = item->history();
+		const auto by = Mg::GetDeleted(&history->session()).whoDeleted(
+			history->peer->id,
+			item->id);
+		if (by) {
+			result.mgDeletedBy = [&] {
+				switch (*by) {
+				case Mg::DeletedBy::Me:
+					return tr::lng_mg_deleted_by_me(tr::now);
+				case Mg::DeletedBy::Channel:
+					return tr::lng_mg_deleted_by_channel(tr::now);
+				default:
+					return tr::lng_mg_deleted_by_other(tr::now);
+				}
+			}();
+		}
 	}
 	if (const auto views = item->Get<HistoryMessageViews>()) {
 		if (views->views.count >= 0) {

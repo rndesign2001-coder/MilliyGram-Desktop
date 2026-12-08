@@ -111,6 +111,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/delayed_activation.h"
 #include "ui/dynamic_image.h"
 #include "ui/dynamic_thumbnails.h"
+#include "ui/layers/generic_box.h"
+#include "ui/widgets/labels.h"
+#include "ui/vertical_list.h"
+#include "milliygram/mg_options.h"
+#include "milliygram/photo_to_text.h"
+#include "milliygram/edit_history.h"
+#include "milliygram/sections/edit_history_section.h"
+#include "base/debug_log.h"
 #include "ui/painter.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
@@ -124,6 +132,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
+#include "styles/style_milliygram.h"
+#include "styles/style_layers.h"
 
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
@@ -376,6 +386,24 @@ void AddPhotoActions(
 				CopyImage(photo);
 			}
 		}, &st::menuIconCopy);
+
+		// MilliyGram "Scan text" (OCR): only for already-downloaded photos and
+		// only when the platform has an on-device OCR engine.
+		const auto media = photo->activeMediaView();
+		if (Mg::OcrSupported() && media && media->loaded()) {
+			const auto controller = list->controller();
+			menu->addAction(tr::lng_mg_ocr_scan(tr::now), [=] {
+				const auto media = photo->activeMediaView();
+				if (!media || !media->loaded()) {
+					return;
+				}
+				auto image = media->image(Data::PhotoSize::Large)->original();
+				if (image.isNull()) {
+					return;
+				}
+				Mg::ShowPhotoToText(controller, std::move(image));
+			}, &st::menuIconTranslate);
+		}
 	}
 	if (photo->hasAttachedStickers()) {
 		const auto controller = list->controller();
@@ -1407,10 +1435,29 @@ void AddTopMessageActions(
 	AddViewStatisticsAction(menu, request, list);
 }
 
+bool AddEditHistoryAction(
+		not_null<Ui::PopupMenu*> menu,
+		const ContextMenuRequest &request,
+		not_null<ListWidget*> list) {
+	const auto item = request.item;
+	if (!item || !Mg::HasEditHistoryAction(item)) {
+		return false;
+	}
+	const auto peer = item->history()->peer;
+	const auto msgId = item->id;
+	const auto controller = list->controller();
+	menu->addAction(tr::lng_mg_edit_history(tr::now), crl::guard(
+		controller,
+		[=] { Mg::ShowEditHistory(controller, peer, msgId); }),
+		&st::milliygramMenuIconEditHistory);
+	return true;
+}
+
 void AddMessageActions(
 		not_null<Ui::PopupMenu*> menu,
 		const ContextMenuRequest &request,
 		not_null<ListWidget*> list) {
+	AddEditHistoryAction(menu, request, list);
 	AddPostLinkAction(menu, request, list);
 	AddForwardAction(menu, request, list);
 	AddOfferAction(menu, request, list);

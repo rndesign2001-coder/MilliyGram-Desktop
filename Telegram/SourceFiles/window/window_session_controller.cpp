@@ -91,6 +91,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_chat_section.h"
 #include "history/view/history_view_scheduled_section.h"
 #include "history/view/history_view_subsection_tabs.h"
+#include "milliygram/mg_options.h"
+#include "milliygram/auto_answer.h"
+#include "milliygram/chat_lock.h"
+#include "milliygram/hidden_accounts.h"
+#include "milliygram/chat_lock_box.h"
+#include "ui/layers/generic_box.h"
 #include "info/channel_statistics/earn/earn_icons.h"
 #include "lang/lang_keys.h"
 #include "main/main_app_config.h"
@@ -143,6 +149,18 @@ namespace {
 
 constexpr auto kCustomThemesInMemory = 5;
 constexpr auto kMaxChatEntryHistorySize = 50;
+
+// MilliyGram: a locked chat (or a topic of a locked forum) shows nothing in
+// the chats list preview either, until its passcode is given.
+[[nodiscard]] bool MgLockedPreview(const Dialogs::RowDescriptor &row) {
+	const auto history = row.key.owningHistory();
+	if (!history) {
+		return false;
+	}
+	const auto peerId = history->peer->id;
+	const auto &lock = Mg::GetChatLock();
+	return lock.isLocked(peerId) && !lock.isUnlocked(peerId);
+}
 
 base::options::toggle OptionExternalMediaViewer({
 	.id = kOptionExternalMediaViewer,
@@ -1800,6 +1818,15 @@ SessionController::SessionController(
 		}
 	}, _lifetime);
 
+	// MilliyGram per-chat lock: re-lock every chat except the one now open, so a
+	// locked chat asks for its passcode each time you open it (matching the
+	// Android fork, where the unlock lasts only while you stay in the chat).
+	activeChatChanges(
+	) | rpl::on_next([](Dialogs::Key key) {
+		const auto peer = key.peer();
+		Mg::GetChatLock().relockAllExcept(peer ? peer->id : PeerId(0));
+	}, _lifetime);
+
 	if (_isPrimary) {
 		session->data().communityAdminPromotions(
 		) | rpl::on_next([=](not_null<ChannelData*> community) {
@@ -1848,7 +1875,10 @@ SessionController::SessionController(
 	}, lifetime());
 
 	const auto processFiltersMenu = [this] {
-		if (SessionNavigation::session().data().chatsFilters().has()) {
+		// MilliyGram: "Hide folder tabs" reuses Telegram's own hide path — when
+		// enabled, neither the horizontal strip nor the vertical menu show.
+		if (SessionNavigation::session().data().chatsFilters().has()
+				&& !Mg::Get().hideFolderTabs()) {
 			const auto isHorizontal
 				= Core::App().settings().chatFiltersHorizontal()
 					|| !enoughSpaceForFilters();
@@ -1862,6 +1892,7 @@ SessionController::SessionController(
 	rpl::merge(
 		enoughSpaceForFiltersValue() | rpl::skip(1) | rpl::to_empty,
 		Core::App().settings().chatFiltersHorizontalChanges() | rpl::to_empty,
+		Mg::Get().hideFolderTabsChanges() | rpl::to_empty,
 		session->data().chatsFilters().changed()
 	) | rpl::on_next([=] {
 		if (!_filtersActivated) {
@@ -1869,6 +1900,15 @@ SessionController::SessionController(
 		}
 		checkOpenedFilter();
 		crl::on_main(this, processFiltersMenu);
+	}, lifetime());
+
+	// MilliyGram auto-answer: opening a chat re-arms it, so it can be
+	// auto-answered again the next time that contact messages you.
+	activeChatChanges(
+	) | rpl::on_next([=](const Dialogs::Key &key) {
+		if (const auto peer = key.peer()) {
+			Mg::GetAutoAnswer().markOpened(peer->id);
+		}
 	}, lifetime());
 
 	session->data().itemIdChanged(
@@ -2175,13 +2215,15 @@ void SessionController::setupShortcuts() {
 		using C = Command;
 
 		const auto app = &Core::App();
-		const auto accountsCount = int(app->domain().accounts().size());
+		const auto accountsCount = int(
+			Mg::ListedOrderedAccounts(&session().account()).size());
 		auto &&accounts = ranges::views::zip(
 			kShowAccount,
 			ranges::views::ints(0, accountsCount));
 		for (const auto &[command, index] : accounts) {
 			request->check(command) && request->handle([=] {
-				const auto list = app->domain().orderedAccounts();
+				const auto list = Mg::ListedOrderedAccounts(
+					&session().account());
 				if (index >= list.size()) {
 					return false;
 				}
@@ -3401,6 +3443,24 @@ void SessionController::showPeerHistory(
 			}
 		}
 	}
+	// Per-chat lock: gate a locked chat behind its passcode. On success the box
+	// re-dispatches this same call, which now passes the guard (unlocked set).
+	if (peerId
+		&& Mg::GetChatLock().isLocked(peerId)
+		&& !Mg::GetChatLock().isUnlocked(peerId)) {
+		const auto paramsCopy = params;
+		// Defer the re-dispatch to the next loop tick: the unlock box invokes
+		// this callback from inside its own submit handler and then closes
+		// itself. Navigating synchronously here would call hideSettingsAndLayer()
+		// (mainwidget.cpp), destroying that very box mid-handler — a
+		// use-after-free crash. on_main lets the box close cleanly first.
+		show(Box(Mg::ChatLockUnlockBox, peerId, crl::guard(this, [=] {
+			crl::on_main(crl::guard(this, [=] {
+				showPeerHistory(peerId, paramsCopy, msgId);
+			}));
+		})));
+		return;
+	}
 	content()->showHistory(peerId, params, msgId);
 }
 
@@ -4242,6 +4302,9 @@ bool SessionController::showChatPreview(
 		Fn<void(bool shown)> callback,
 		QPointer<QWidget> parentOverride,
 		std::optional<QPoint> positionOverride) {
+	if (MgLockedPreview(row)) {
+		return false;
+	}
 	return _chatPreviewManager->show(
 		std::move(row),
 		std::move(callback),
@@ -4254,6 +4317,9 @@ bool SessionController::scheduleChatPreview(
 		Fn<void(bool shown)> callback,
 	QPointer<QWidget> parentOverride,
 	std::optional<QPoint> positionOverride) {
+	if (MgLockedPreview(row)) {
+		return false;
+	}
 	return _chatPreviewManager->schedule(
 		std::move(row),
 		std::move(callback),

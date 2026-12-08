@@ -7,6 +7,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_session.h"
 
+#include "milliygram/mg_options.h"
+#include "milliygram/deleted_msg.h"
+#include "milliygram/hidden_accounts.h"
+#include "milliygram/kept_messages.h"
+#include "milliygram/message_cache.h"
+#include "milliygram/saved_history.h"
 #include "api/api_bot.h"
 #include "api/api_chat_participants.h"
 #include "api/api_premium.h"
@@ -467,6 +473,22 @@ Session::Session(not_null<Main::Session*> session)
 		}
 		for (const auto &item : refresh) {
 			requestItemViewRefresh(item);
+		}
+	}, _lifetime);
+
+	// MilliyGram: message bubbles keep the time they were laid out with, so
+	// toggling "Show seconds" refreshes every message that has a view.
+	Mg::Get().showSecondsChanges(
+	) | rpl::on_next([=] {
+		auto refresh = std::vector<not_null<HistoryItem*>>();
+		refresh.reserve(_views.size());
+		for (const auto &[item, views] : _views) {
+			if (!views.empty()) {
+				refresh.push_back(views.front()->data());
+			}
+		}
+		for (const auto &item : refresh) {
+			notifyItemDataChange(item);
 		}
 	}, _lifetime);
 }
@@ -3131,6 +3153,11 @@ void Session::updateEditedMessage(const MTPMessage &data) {
 	}, [&](const auto &data) {
 		return message(peerFromMTP(data.vpeer_id()), data.vid().v);
 	});
+
+	// MilliyGram: a kept copy shows the message as it was last. The earlier
+	// text of one not loaded comes from the account's cache of messages.
+	Mg::RememberEdited(_session, data, existing != nullptr);
+
 	if (!existing) {
 		Reactions::CheckUnknownForUnread(this, data);
 		return;
@@ -3409,11 +3436,26 @@ void Session::processMessagesDeleted(
 		PeerId peerId,
 		const QVector<MTPint> &data) {
 	Tgw::ClearMessagesStorage(_session, peerId, data);
+	// MilliyGram: a message deleted while it isn't loaded, even while
+	// MilliyGram was closed, is kept from the account's cache of messages.
+	for (const auto &messageId : data) {
+		if (!message(peerId, MsgId(messageId.v))) {
+			Mg::GetMessageCache(_session).deleted(
+				peerId,
+				MsgId(messageId.v));
+		}
+	}
+
 	const auto list = messagesList(peerId);
 	const auto affected = historyLoaded(peerId);
 	if (!list && !affected) {
 		return;
 	}
+
+	// MilliyGram: when Save Deleted Messages is enabled, intercept deletions
+	// coming from the server and keep the items visible (Android DeletedMsg
+	// pattern). The user's own deletions still proceed, see KeepDeleted.
+	const auto saveDeleted = Mg::Get().saveDeletedMsg();
 
 	auto toDestroy = std::vector<not_null<HistoryItem*>>();
 	auto historiesToCheck = base::flat_set<not_null<History*>>();
@@ -3421,6 +3463,19 @@ void Session::processMessagesDeleted(
 		const auto i = list ? list->find(messageId.v) : Messages::iterator();
 		if (list && i != list->end()) {
 			const auto history = i->second->history();
+			if (saveDeleted && Mg::KeepDeleted(i->second)) {
+				const auto by = peerIsChannel(peerId)
+					? Mg::DeletedBy::Channel
+					: Mg::DeletedBy::Other;
+				Mg::GetDeleted(_session).recordDeletion(
+					peerId,
+					i->second->id,
+					by);
+				Mg::GetKept(_session).keep(i->second);
+				history->owner().notifyItemDataChange(i->second);
+				history->owner().requestItemRepaint(i->second);
+				continue;
+			}
 			history->rememberDeletedMessage(messageId.v);
 			toDestroy.push_back(i->second);
 			historiesToCheck.emplace(history);
@@ -3443,13 +3498,31 @@ void Session::processMessagesDeleted(
 
 void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
 	Tgw::ClearNonChannelStorage(_session, data);
+	const auto saveDeleted = Mg::Get().saveDeletedMsg();
+
 	auto toDestroy = std::vector<not_null<HistoryItem*>>();
 	auto historiesToCheck = base::flat_set<not_null<History*>>();
 	for (const auto &messageId : data) {
 		if (const auto item = nonChannelMessage(messageId.v)) {
 			const auto history = item->history();
+			if (saveDeleted && Mg::KeepDeleted(item)) {
+				Mg::GetDeleted(_session).recordDeletion(
+					history->peer->id,
+					item->id,
+					Mg::DeletedBy::Other);
+				Mg::GetKept(_session).keep(item);
+				history->owner().notifyItemDataChange(item);
+				history->owner().requestItemRepaint(item);
+				continue;
+			}
 			toDestroy.push_back(item);
 			historiesToCheck.emplace(history);
+		} else {
+			// MilliyGram: deleted while not loaded, even while MilliyGram was
+			// closed: kept from the account's cache of messages.
+			Mg::GetMessageCache(_session).deleted(
+				PeerId(),
+				MsgId(messageId.v));
 		}
 	}
 	if (!toDestroy.empty()) {
@@ -6188,6 +6261,10 @@ void Session::clearLocalStorage() {
 	_cache->clear();
 	_bigFileCache->close();
 	_bigFileCache->clear();
+
+	// MilliyGram: the account logs out, its saved history goes too.
+	Mg::WipeSavedHistory(_session);
+	Mg::ForgetHiddenAccount(_session->uniqueId());
 }
 
 void Session::fillMessagePeer(FullMsgId fullId, PeerId peerId) {

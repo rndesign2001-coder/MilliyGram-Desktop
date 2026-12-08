@@ -16,6 +16,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/random.h"
 #include "base/unixtime.h"
 #include "boxes/peers/edit_peer_color_box.h"
+#include "milliygram/hidden_accounts.h"
+#include "milliygram/hidden_accounts_box.h"
 #include "boxes/add_contact_box.h"
 #include "boxes/premium_limits_box.h"
 #include "boxes/username_box.h"
@@ -835,6 +837,9 @@ void SetupAccountsWrap(
 			container->resize(s);
 		}, container->lifetime());
 	}
+	if (Mg::IsHiddenAccount(account)) {
+		Mg::AddHiddenAccountMark(raw);
+	}
 
 	struct State {
 		State(QWidget *parent) : userpic(parent) {
@@ -916,6 +921,7 @@ void SetupAccountsWrap(
 				window->uiShow(),
 				addAction);
 		}
+		Mg::AddHiddenAccountAction(addAction, window, &session->account());
 
 		if (!isActive) {
 			auto logoutCallback = crl::guard(session, [=] {
@@ -983,7 +989,9 @@ void AccountsList::setup() {
 		rebuild();
 	}, _outer->lifetime());
 
-	Core::App().domain().maxAccountsChanges(
+	rpl::merge(
+		Core::App().domain().maxAccountsChanges() | rpl::to_empty,
+		Mg::HiddenAccountsChanges()
 	) | rpl::on_next([=] {
 		for (auto i = _watched.begin(); i != _watched.end(); i++) {
 			i->second = nullptr;
@@ -1035,9 +1043,12 @@ not_null<Ui::SlideWrap<Ui::SettingsButton>*> AccountsList::setupAdd() {
 	};
 
 	button->setAcceptBoth(true);
+	const auto held = Mg::SetupHiddenAccountsHold(button, _controller);
 	button->clicks(
 	) | rpl::on_next([=](Qt::MouseButton which) {
-		if (which == Qt::LeftButton) {
+		if (which == Qt::LeftButton && held()) {
+			return;
+		} else if (which == Qt::LeftButton) {
 			const auto modifiers = button->clickModifiers();
 			const auto newWindow = (modifiers & Qt::ControlModifier);
 			add(Environment::Production, newWindow);
@@ -1090,6 +1101,12 @@ void AccountsList::rebuild() {
 						}
 					}
 				}
+				for (const auto account : Mg::HiddenOrderedAccounts()) {
+					const auto id = account->session().uniqueId();
+					if (!ranges::contains(order, id)) {
+						order.push_back(id);
+					}
+				}
 				Core::App().settings().setAccountsOrder(order);
 				Core::App().saveSettings();
 			}
@@ -1098,12 +1115,14 @@ void AccountsList::rebuild() {
 
 	const auto premiumLimit = _controller->session().domain().maxAccounts();
 	const auto list = _controller->session().domain().orderedAccounts();
+	const auto current = &_controller->session().account();
+	const auto listed = Mg::ListedAccountsCount(current);
 	for (const auto &account : list) {
 		auto i = _watched.find(account);
 		Assert(i != _watched.end());
 
 		auto &button = i->second;
-		if (!account->sessionExists() || list.size() == 1) {
+		if (!Mg::IsListedAccount(account, current) || listed == 1) {
 			button = nullptr;
 		} else if (!button) {
 			const auto nextIsLocked = (inner->count() >= premiumLimit);

@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_message.h"
 
+#include "milliygram/mg_options.h"
+
 #include "api/api_suggest_post.h"
 #include "api/api_transcribes.h"
 #include "base/qt/qt_key_modifiers.h"
@@ -2036,6 +2038,18 @@ void Message::draw(Painter &p, const PaintContext &context) const {
 					.simple = simple,
 					.selection = mediaSelectionIntervals,
 				});
+		}
+		// MilliyGram: a kept deleted message gets a red tint over its bubble,
+		// softer on day themes, stronger on night ones, under the content.
+		if (_bottomInfo.mgDeleted() && Mg::Get().deletedTint()) {
+			const auto dark = (st::windowBg->c.lightness() < 128);
+			auto color = dark ? QColor(255, 90, 82) : QColor(229, 57, 53);
+			color.setAlphaF(dark ? 0.26 : 0.14);
+			auto hq = PainterHighQualityEnabler(p);
+			p.setPen(Qt::NoPen);
+			p.setBrush(color);
+			const auto radius = st::bubbleRadiusLarge;
+			p.drawRoundedRect(g, radius, radius);
 		}
 
 		auto inner = g;

@@ -72,6 +72,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_copy_selection.h"
 #include "history/view/history_view_cursor_state.h"
 #include "history/view/history_view_drag.h"
+#include "milliygram/edit_history.h"
+#include "milliygram/photo_to_text.h"
+#include "milliygram/sections/edit_history_section.h"
 #include "history/view/history_view_element_overlay.h"
 #include "history/view/history_view_emoji_interactions.h"
 #include "history/view/history_view_message.h"
@@ -138,6 +141,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "styles/style_chat.h"
 #include "styles/style_menu_icons.h"
+#include "styles/style_milliygram.h"
 
 #include <QtGui/QClipboard>
 #include <QtWidgets/QApplication>
@@ -3101,6 +3105,16 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				}
 			}, &st::menuIconEdit);
 		}
+		// MilliyGram: the message's edit history.
+		if (Mg::HasEditHistoryAction(item)) {
+			const auto peer = item->history()->peer;
+			const auto msgId = item->id;
+			_menu->addAction(tr::lng_mg_edit_history(tr::now), crl::guard(
+				controller,
+				[=] {
+					Mg::ShowEditHistory(controller, peer, msgId);
+				}), &st::milliygramMenuIconEditHistory);
+		}
 		if (session->factchecks().canEdit(item)) {
 			const auto text = item->factcheckText();
 			const auto phrase = text.empty()
@@ -3147,6 +3161,18 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			_menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
 				copyContextImage(photo, itemId);
 			}, &st::menuIconCopy);
+			// MilliyGram "Scan text" (OCR) on the computer itself.
+			if (Mg::OcrSupported()) {
+				_menu->addAction(tr::lng_mg_ocr_scan(tr::now), [=] {
+					const auto media = photo->activeMediaView();
+					const auto image = media
+						? media->image(Data::PhotoSize::Large)
+						: nullptr;
+					if (image && !image->original().isNull()) {
+						Mg::ShowPhotoToText(controller, image->original());
+					}
+				}, &st::menuIconTranslate);
+			}
 		}
 		if (photo->hasAttachedStickers()) {
 			_menu->addAction(tr::lng_context_attached_stickers(tr::now), [=] {

@@ -50,6 +50,10 @@ namespace HistoryView {
 class Element;
 } // namespace HistoryView
 
+namespace Mg {
+class KeptHistory;
+} // namespace Mg
+
 enum class NewMessageType {
 	Unread,
 	Last,
@@ -580,6 +584,7 @@ private:
 	void applyStreamedDraftFinish(not_null<HistoryItem*> item);
 
 	friend class Data::SponsoredMessages;
+	friend class Mg::KeptHistory; // MilliyGram: puts kept messages back.
 	not_null<HistoryItem*> addNewInTheMiddle(
 		not_null<HistoryItem*> item,
 		int blockIndex,

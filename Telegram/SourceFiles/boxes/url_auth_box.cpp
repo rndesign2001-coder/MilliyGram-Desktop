@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/url_auth_box_content.h"
 #include "chat_helpers/stickers_emoji_pack.h"
 #include "core/application.h"
+#include "milliygram/hidden_accounts.h"
 #include "core/click_handler_types.h"
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_peer.h"
@@ -64,7 +65,7 @@ struct SwitchAccountResult {
 		return session;
 	}
 	for (const auto &account : Core::App().domain().orderedAccounts()) {
-		if (account->sessionExists()
+		if (Mg::IsListedAccount(account, &session->account())
 			&& (account->session().isTestMode() == session->isTestMode())
 			&& (account->session().userId() == userIdHint)) {
 			return &account->session();
@@ -173,7 +174,7 @@ struct SwitchAccountResult {
 	const auto filtered = [=] {
 		auto result = std::vector<not_null<Main::Session*>>();
 		for (const auto &account : Core::App().domain().orderedAccounts()) {
-			if (!account->sessionExists()
+			if (!Mg::IsListedAccount(account, &session->account())
 				|| (account->session().user() == state->currentUser)
 				|| (account->session().isTestMode() != isCurrentTest)) {
 				continue;

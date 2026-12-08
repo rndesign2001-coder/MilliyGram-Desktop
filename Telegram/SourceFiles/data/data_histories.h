@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #pragma once
 
 #include "base/timer.h"
+#include "milliygram/reminder.h"
 
 class History;
 class HistoryItem;
@@ -49,6 +50,11 @@ public:
 
 	[[nodiscard]] Session &owner() const;
 	[[nodiscard]] Main::Session &session() const;
+
+	// MilliyGram: the unread message reminder of this account.
+	[[nodiscard]] Mg::Reminder &reminder() {
+		return _reminder;
+	}
 
 	[[nodiscard]] History *find(PeerId peerId);
 	[[nodiscard]] not_null<History*> findOrCreate(PeerId peerId);
@@ -231,6 +237,7 @@ private:
 
 	const not_null<Session*> _owner;
 	rpl::event_stream<ShownRead> _shownReads;
+	Mg::Reminder _reminder;
 
 	std::unordered_map<PeerId, std::unique_ptr<History>> _map;
 	base::flat_map<not_null<History*>, State> _states;
@@ -265,6 +272,8 @@ private:
 		not_null<PeerData*>,
 		base::flat_set<MsgId>> _pendingDeliveryReport;
 	base::flat_set<not_null<PeerData*>> _deliveryReportSent;
+
+	rpl::lifetime _lifetime;
 
 };
 

@@ -55,6 +55,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "data/data_shared_media.h"
 #include "data/data_user.h"
+#include "milliygram/confirm_send.h"
 #include "history/admin_log/history_admin_log_section.h"
 #include "history/view/controls/history_view_bottom_controls.h"
 #include "history/view/controls/history_view_compose_controls.h"
@@ -2466,6 +2467,13 @@ void ChatWidget::send() {
 }
 
 void ChatWidget::sendVoice(const ComposeControls::VoiceToSend &data) {
+	// MilliyGram: ask before sending, when turned on.
+	if (!data.options.starsApproved
+		&& Mg::AskBeforeSendingVoice(
+			controller()->uiShow(),
+			crl::guard(this, [=] { sendVoice(data); }))) {
+		return;
+	}
 	const auto withPaymentApproved = [=](int approved) {
 		if (data.outdated && data.outdated()) {
 			return;
@@ -3344,6 +3352,16 @@ bool ChatWidget::sendExistingDocument(
 		|| ShowSendPremiumError(controller(), document)) {
 		return false;
 	}
+	// MilliyGram: ask before sending, when turned on.
+	if (!messageToSend.action.options.starsApproved
+		&& Mg::AskBeforeSendingDocument(
+			controller()->uiShow(),
+			document,
+			crl::guard(this, [=] {
+				sendExistingDocument(document, messageToSend, localId);
+			}))) {
+		return false;
+	}
 	if (!ephemeralReply) {
 		const auto withPaymentApproved = [=](int approved) {
 			auto copy = messageToSend;
@@ -3448,6 +3466,16 @@ void ChatWidget::sendInlineResult(
 			controller()->uiShow(),
 			&session(),
 			replyTo().messageId)) {
+		return;
+	}
+	// MilliyGram: ask before sending, when turned on.
+	if (!options.starsApproved
+		&& Mg::AskBeforeSendingInline(
+			controller()->uiShow(),
+			result.get(),
+			crl::guard(this, [=] {
+				sendInlineResult(result, bot, options, localMessageId);
+			}))) {
 		return;
 	}
 	auto action = prepareSendAction(options);
