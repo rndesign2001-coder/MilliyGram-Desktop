@@ -1343,7 +1343,7 @@ void Filler::addMgSubmenu() {
 	// and the jump to the first message stay outside it.
 	auto test = Ui::PopupMenu(nullptr);
 	const auto testCallback = Ui::Menu::CreateAddActionCallback(&test);
-	Filler(_controller, _request, testCallback).fillMgActions();
+	Filler(_controller, _request, testCallback, nullptr).fillMgActions();
 	if (test.actions().size() < 2) {
 		fillMgActions();
 		return;
@@ -1356,7 +1356,7 @@ void Filler::addMgSubmenu() {
 		.icon = &st::menuIconShowInFolder,
 		.fillSubmenu = [=](not_null<Ui::PopupMenu*> menu) {
 			const auto callback = Ui::Menu::CreateAddActionCallback(menu);
-			Filler(controller, request, callback).fillMgActions();
+			Filler(controller, request, callback, nullptr).fillMgActions();
 		},
 	});
 }

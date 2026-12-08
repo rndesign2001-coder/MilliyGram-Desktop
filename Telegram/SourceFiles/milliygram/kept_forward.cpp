@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_sending.h"
 #include "apiwrap.h"
 #include "data/data_media_types.h"
+#include "data/data_messages.h"
 #include "milliygram/deleted_msg.h"
 #include "history/history.h"
 #include "history/history_item.h"

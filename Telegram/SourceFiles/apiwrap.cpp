@@ -4102,7 +4102,7 @@ FullMsgId ApiWrap::forwardMessages(
 			[=](Data::ResolvedForwardDraft &&part, FnMut<void()> &&done) {
 				forwardMessages(std::move(part), action, std::move(done));
 			})) {
-		return;
+		return FullMsgId();
 	}
 
 	auto &histories = _session->data().histories();
@@ -4620,16 +4620,6 @@ void ApiWrap::sendFiles(
 		auto fileTo = to;
 		if (file.ttlSeconds && !fileTo.options.scheduled) {
 			fileTo.options.ttlSeconds = file.ttlSeconds;
-		}
-		if (round && !file.caption.text.isEmpty()) {
-			auto comment = MessageToSend(action);
-			comment.textWithTags = base::take(file.caption);
-			comment.action.options.effectId = 0;
-			sendMessage(std::move(comment));
-			fileTo.options.starsApproved = std::max(
-				fileTo.options.starsApproved
-					- action.history->peer->starsPerMessageChecked(),
-				0);
 		}
 		tasks.push_back(std::make_unique<FileLoadTask>(FileLoadTask::Args{
 			.session = &session(),
