@@ -217,10 +217,8 @@ jobs:
         with:
           tag_name: desktop-v${{ env.MG_VERSION }}-b${{ github.run_number }}
           name: MilliyGram Desktop ${{ env.MG_VERSION }} (b${{ github.run_number }})
-          body: |
-            MilliyGram Desktop — Windows x64.
-            - MilliyGram-Setup-x64.exe — o'rnatuvchi
-            - portable zip — o'rnatmasdan ishlaydi
+          # Bu matn ilovadagi "Yangi versiya chiqdi" oynasida ham ko'rinadi.
+          body_path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}\milliygram\release-notes.md
           files: |
             MilliyGram-Desktop-*.zip
             MilliyGram-Setup-*.exe

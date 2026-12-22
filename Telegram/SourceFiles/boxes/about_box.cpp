@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/about_box.h"
 
 #include "milliygram/mg_settings.h"
+#include "milliygram/mg_text.h"
 
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
@@ -54,7 +55,7 @@ rpl::producer<TextWithEntities> Text2() {
 		lt_github_link,
 		rpl::single(tr::link(
 			"GitHub",
-			"https://github.com/telegramdesktop/tdesktop")),
+			"https://github.com/rndesign2001-coder/MilliyGram-Desktop")),
 		tr::marked);
 }
 
@@ -126,7 +127,7 @@ void AboutBox(not_null<Ui::GenericBox*> box) {
 		Ui::AddSkip(layout, st::aboutSkip);
 	};
 
-	addText(rpl::single(TextWithEntities{ QString::fromUtf8(
+	addText(rpl::single(TextWithEntities{ Mg::Tr(
 		"MilliyGram — Telegram API asosida ishlaydigan mustaqil o'zbekcha messenjer.\n"
 		"Yangiliklar: @MilliyGramm · Chat: @MilliyGramChat") }));
 	addText(Text2());

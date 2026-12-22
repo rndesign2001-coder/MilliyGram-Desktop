@@ -220,7 +220,7 @@ void SettingsBox(
 		state->userpic.setGeometry(left, (height - size) / 2, size, size);
 	}, state->userpic.lifetime());
 	state->userpic.paintRequest() | rpl::on_next([=] {
-		auto p = Painter(&state->userpic);
+		auto p = QPainter(&state->userpic);
 		user->paintUserpicLeft(p, state->view, 0, 0, size, size);
 	}, state->userpic.lifetime());
 	session->downloaderTaskFinished() | rpl::on_next([=] {

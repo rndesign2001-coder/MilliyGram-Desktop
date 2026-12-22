@@ -59,6 +59,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_hardcoded.h"
 #include "lang/lang_instance.h"
 #include "milliygram/mg_lang.h"
+#include "milliygram/mg_update.h"
 #include "milliygram/hidden_accounts.h"
 #include "inline_bots/bot_attach_web_view.h"
 #include "mainwidget.h"
@@ -330,6 +331,7 @@ void Application::run() {
 
 	Mg::SetupLang(); // Inject uz/ru translations once the lang pack is loaded.
 	Mg::SetupHiddenAccounts();
+	Mg::SetupUpdateCheck();
 
 	style::SetCustomFont(settings().customFontFamily());
 	style::internal::StartFonts();

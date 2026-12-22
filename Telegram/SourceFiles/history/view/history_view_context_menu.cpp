@@ -9,6 +9,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "data/data_types.h"
 #include "milliygram/mg_forward.h"
+#include "milliygram/mg_menu.h"
+#include "milliygram/mg_text.h"
 #include "api/api_attached_stickers.h"
 #include "api/api_editing.h"
 #include "api/api_global_privacy.h"
@@ -606,7 +608,7 @@ bool AddForwardSelectedAction(
 			callback);
 	}, &st::menuIconForward);
 	// MilliyGram: tanlangan xabarlarni maxsus uzatish
-	menu->addAction(QString::fromUtf8("Maxsus uzatish"), [=] {
+	menu->addAction(Mg::Tr("Maxsus uzatish"), [=] {
 		const auto weak = base::make_weak(list);
 		const auto ids = ExtractIdsList(request.selectedItems);
 		MilliyGram::ShowCustomForward(request.navigation->uiShow(), ids);
@@ -649,7 +651,7 @@ bool AddForwardMessageAction(
 		}
 	}, &st::menuIconForward);
 	// MilliyGram: maxsus uzatish — izohni tahrirlash, vaqt, ovozsiz; "kimdan uzatildi"siz
-	menu->addAction(QString::fromUtf8("Maxsus uzatish"), [=] {
+	menu->addAction(Mg::Tr("Maxsus uzatish"), [=] {
 		if (const auto item = owner->message(itemId)) {
 			MilliyGram::ShowCustomForward(
 				request.navigation->uiShow(),
@@ -2067,6 +2069,10 @@ void FillContextMenuItems(
 						}
 					}
 				}, &st::menuIconCopy);
+				Mg::AddConvertScriptAction(
+					result,
+					list->controller()->uiShow(),
+					item->originalText().text);
 			}
 
 			const auto translate = !item->computeUnavailableReason().isEmpty()
@@ -2098,6 +2104,9 @@ void FillContextMenuItems(
 	}
 
 	AddCopyLinkAction(result, link);
+	if (!item || !list->hasCopyRestriction(item)) {
+		Mg::AddCopyButtonTextAction(result, link);
+	}
 	AddMessageActions(result, request, list);
 
 	const auto wasAmount = result->items().size();

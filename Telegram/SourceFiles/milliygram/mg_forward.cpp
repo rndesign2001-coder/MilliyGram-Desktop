@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "milliygram/mg_forward.h"
+#include "milliygram/mg_text.h"
+#include "milliygram/mg_translit.h"
 
 #include "milliygram/mg_settings.h"
 #include "milliygram/mg_autodelete.h"
@@ -72,8 +74,9 @@ constexpr auto kAutoDeleteOptions = std::array<TimeId, 8>{ {
 	7 * 24 * 60 * 60,
 } };
 
+// Known texts are translated, see mg_text.cpp.
 [[nodiscard]] QString Uz(const char *text) {
-	return QString::fromUtf8(text);
+	return Mg::Tr(text);
 }
 
 [[nodiscard]] TextWithTags ToTags(const TextWithEntities &text) {
@@ -423,6 +426,9 @@ void ShowCustomForward(
 			} },
 			{ Uz("@ va linklarni tozalash"), [=] {
 				field->setText(RemoveLinks(field->getLastText(), true));
+			} },
+			{ Uz("Lotin ↔ kirill"), [=] {
+				field->setText(Mg::FlipScript(field->getLastText()));
 			} },
 			{ Uz("Imzo qo'shish"), [=] {
 				const auto signature = ForwardSignature();

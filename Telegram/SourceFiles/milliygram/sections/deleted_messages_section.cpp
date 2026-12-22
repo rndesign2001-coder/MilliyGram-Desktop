@@ -118,7 +118,7 @@ protected:
 
 private:
 	void refresh();
-	void paintEmpty(Painter &p);
+	void paintEmpty(QPainter &p);
 	void select(int index);
 	[[nodiscard]] int entryAt(QPoint position) const;
 	void showMenu(int index, QPoint globalPosition);
@@ -242,7 +242,7 @@ int Inner::resizeGetHeight(int newWidth) {
 }
 
 void Inner::paintEvent(QPaintEvent *e) {
-	auto p = Painter(this);
+	auto p = QPainter(this);
 	if (_entries.empty()) {
 		paintEmpty(p);
 		return;
@@ -267,7 +267,8 @@ void Inner::paintEvent(QPaintEvent *e) {
 
 		p.setFont(st::msgNameFont);
 		p.setPen(st::msgInServiceFg);
-		p.drawTextLeft(
+		Ui::DrawTextLeft(
+			p,
 			left,
 			top,
 			width(),
@@ -280,7 +281,8 @@ void Inner::paintEvent(QPaintEvent *e) {
 
 		p.setFont(st::msgDateFont);
 		p.setPen(st::msgInDateFg);
-		p.drawTextLeft(
+		Ui::DrawTextLeft(
+			p,
 			bubble.x() + bubble.width() - pad.right() - entry.dateWidth,
 			top,
 			width(),
@@ -288,7 +290,7 @@ void Inner::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void Inner::paintEmpty(Painter &p) {
+void Inner::paintEmpty(QPainter &p) {
 	const auto &epad = st::milliygramDeletedEmptyPadding;
 	{
 		auto hq = PainterHighQualityEnabler(p);

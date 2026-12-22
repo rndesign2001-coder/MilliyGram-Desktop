@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/info_controller.h"
 #include "info/info_memento.h"
 #include "lang/lang_keys.h"
+#include "milliygram/mg_text.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/widgets/menu/menu_add_action_callback.h"
 #include "ui/widgets/scroll_area.h"
@@ -118,13 +119,13 @@ void Widget::fillTopBarMenu(const Ui::Menu::MenuCallback &addAction) {
 	const auto window = controller()->parentController();
 	const auto session = &window->session();
 	if (Core::App().downloadManager().loadingInProgress(session)) {
-		addAction(QString::fromUtf8("Hammasini to'xtatish"), [=] {
+		addAction(Mg::Tr("Hammasini to'xtatish"), [=] {
 			Core::App().downloadManager().loadingStopWithConfirmation(
 				nullptr,
 				session);
 		}, &st::menuIconCancel);
 	}
-	addAction(QString::fromUtf8("Yuklash papkasini ochish"), [=] {
+	addAction(Mg::Tr("Yuklash papkasini ochish"), [=] {
 		auto path = Core::App().settings().downloadPath();
 		if (path.isEmpty()) {
 			path = File::DefaultDownloadPath(session);
@@ -137,7 +138,7 @@ void Widget::fillTopBarMenu(const Ui::Menu::MenuCallback &addAction) {
 		QDir().mkpath(path);
 		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 	}, &st::menuIconShowInFolder);
-	addAction(QString::fromUtf8("Xotiradan foydalanish (kesh)"), [=] {
+	addAction(Mg::Tr("Xotiradan foydalanish (kesh)"), [=] {
 		window->showSettings(::Settings::LocalStorageId());
 	}, &st::menuIconStorage);
 	AddDeleteAllAction(this, controller(), addAction);

@@ -499,6 +499,9 @@ public:
 
 	const HistoryMessageMarkupButton *getUrlButton() const;
 
+	// Returns the full text of the corresponding button.
+	QString buttonText() const;
+
 	// We hold only FullMsgId, not HistoryItem*, because all click handlers
 	// are activated async and the item may be already destroyed.
 	void setMessageId(const FullMsgId &msgId) {
@@ -513,9 +516,6 @@ private:
 	int _row = 0;
 	int _column = 0;
 	bool _fullDisplayed = true;
-
-	// Returns the full text of the corresponding button.
-	QString buttonText() const;
 
 };
 

@@ -74,6 +74,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_cursor_state.h"
 #include "history/view/history_view_drag.h"
 #include "milliygram/edit_history.h"
+#include "milliygram/mg_menu.h"
 #include "milliygram/photo_to_text.h"
 #include "milliygram/sections/edit_history_section.h"
 #include "history/view/history_view_element_overlay.h"
@@ -3790,6 +3791,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 							tr::lng_context_copy_text(tr::now),
 							[=] { copyContextText(itemId); },
 							&st::menuIconCopy);
+						Mg::AddConvertScriptAction(
+							_menu,
+							controller->uiShow(),
+							item->originalText().text);
 					}
 					if ((!item->translation() || !_history->translatedTo())
 						&& (view->hasVisibleText() || mediaHasTextForCopy)
@@ -3838,6 +3843,10 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			_menu->addAction(item->history()->peer->isMegagroup() ? tr::lng_context_copy_message_link(tr::now) : tr::lng_context_copy_post_link(tr::now), [=] {
 				HistoryView::CopyPostLink(controller, itemId, HistoryView::Context::History);
 			}, &st::menuIconLink);
+		}
+		// MilliyGram: the caption of an inline button.
+		if (!item || !hasCopyRestriction(item)) {
+			Mg::AddCopyButtonTextAction(_menu, link);
 		}
 		if (sponsored) {
 			const auto about = tr::lng_sponsored_menu_revenued_about(tr::now);

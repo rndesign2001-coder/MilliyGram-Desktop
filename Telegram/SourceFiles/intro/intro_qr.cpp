@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "intro/intro_phone.h"
 #include "intro/intro_widget.h"
 #include "lang/lang_keys.h"
+#include "milliygram/mg_text.h"
 #include "main/main_account.h"
 #include "main/main_app_config.h"
 #include "platform/platform_webauthn.h"
@@ -450,7 +451,7 @@ void QrWidget::setupPasskeyLink() {
 void QrWidget::setupBotLink() {
 	_botLogin = Ui::CreateChild<Ui::LinkButton>(
 		this,
-		QString::fromUtf8("Bot token bilan kirish"));
+		Mg::Tr("Bot token bilan kirish"));
 	_botLogin->show();
 	rpl::combine(
 		sizeValue(),
@@ -476,17 +477,17 @@ void QrWidget::updateBotLinkPosition() {
 void QrWidget::showBotTokenBox() {
 	Ui::show(Box([=](not_null<Ui::GenericBox*> box) {
 		box->setTitle(rpl::single(
-			QString::fromUtf8("Bot token bilan kirish")));
+			Mg::Tr("Bot token bilan kirish")));
 		box->addRow(object_ptr<Ui::FlatLabel>(
 			box,
-			rpl::single(QString::fromUtf8(
+			rpl::single(Mg::Tr(
 				"@BotFather bergan tokenni kiriting (masalan, 123456:ABC-DEF...).")),
 			st::boxLabel));
 		const auto field = box->addRow(object_ptr<Ui::InputField>(
 			box,
 			st::defaultInputField,
 			Ui::InputField::Mode::NoNewlines,
-			rpl::single(QString::fromUtf8("Bot token"))));
+			rpl::single(Mg::Tr("Bot token"))));
 		const auto weak = QPointer<QrWidget>(this);
 		const auto submit = [=] {
 			const auto token = field->getLastText().trimmed();
@@ -504,7 +505,7 @@ void QrWidget::showBotTokenBox() {
 		box->setFocusCallback([=] {
 			field->setFocusFast();
 		});
-		box->addButton(rpl::single(QString::fromUtf8("Kirish")), submit);
+		box->addButton(rpl::single(Mg::Tr("Kirish")), submit);
 		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
 	}));
 }
@@ -526,7 +527,7 @@ void QrWidget::loginWithBotToken(const QString &token) {
 		_botRequestId = 0;
 		const auto &type = error.type();
 		showError(rpl::single(type == u"ACCESS_TOKEN_INVALID"_q
-			? QString::fromUtf8("Bot token noto'g'ri")
+			? Mg::Tr("Bot token noto'g'ri")
 			: type));
 	}).send();
 }

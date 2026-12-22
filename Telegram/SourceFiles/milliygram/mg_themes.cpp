@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "milliygram/mg_themes.h"
+#include "milliygram/mg_text.h"
 
 #include "milliygram/mg_settings.h"
 
@@ -58,8 +59,9 @@ constexpr auto kPresets = std::array<Preset, 8>{ {
 	{ Type::DayBlue, "52b440", "Kunduz: yashil", "Kunduzgi mavzu" },
 } };
 
+// Known texts are translated, see mg_text.cpp.
 [[nodiscard]] QString Uz(const char *text) {
-	return QString::fromUtf8(text);
+	return Mg::Tr(text);
 }
 
 [[nodiscard]] QString SchemePath(Type type) {

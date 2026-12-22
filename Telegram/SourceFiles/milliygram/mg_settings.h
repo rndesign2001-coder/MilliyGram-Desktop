@@ -7,9 +7,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+#include <QtCore/QStringList>
+
 namespace MilliyGram {
 
-inline constexpr auto kVersion = "2.1.0";
+inline constexpr auto kVersion = "2.2.0";
 
 // Sharpa rejimi: o'qilganlik, "yozmoqda…", onlayn holat va hikoya ko'rishlari serverga yuborilmaydi.
 [[nodiscard]] bool GhostEnabled();
@@ -24,5 +26,16 @@ void SetFloatingPanels(bool enabled);
 // Maxsus uzatishdagi "Imzo" (izoh oxiriga qo'shiladigan matn).
 [[nodiscard]] QString ForwardSignature();
 void SetForwardSignature(const QString &signature);
+
+// Tezkor shablonlar: ko'p yoziladigan matnlar.
+[[nodiscard]] QStringList Templates();
+void SetTemplates(const QStringList &list);
+
+// Yangi versiyani tekshirish va oxirgi marta taklif qilingan versiya.
+[[nodiscard]] bool UpdateCheck();
+void SetUpdateCheck(bool enabled);
+[[nodiscard]] rpl::producer<bool> UpdateCheckValue();
+[[nodiscard]] QString OfferedUpdate();
+void SetOfferedUpdate(const QString &version);
 
 } // namespace MilliyGram

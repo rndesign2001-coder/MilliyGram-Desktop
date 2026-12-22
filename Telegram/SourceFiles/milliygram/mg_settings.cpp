@@ -33,6 +33,12 @@ namespace {
 	return result;
 }
 
+[[nodiscard]] rpl::variable<bool> &UpdateCheckVariable() {
+	static auto result = rpl::variable<bool>(
+		Storage().value(u"updates/check"_q, true).toBool());
+	return result;
+}
+
 } // namespace
 
 bool FloatingPanels() {
@@ -75,6 +81,41 @@ QString ForwardSignature() {
 
 void SetForwardSignature(const QString &signature) {
 	Storage().setValue(u"forward/signature"_q, signature);
+	Storage().sync();
+}
+
+QStringList Templates() {
+	return Storage().value(u"templates/list"_q).toStringList();
+}
+
+void SetTemplates(const QStringList &list) {
+	Storage().setValue(u"templates/list"_q, list);
+	Storage().sync();
+}
+
+bool UpdateCheck() {
+	return UpdateCheckVariable().current();
+}
+
+void SetUpdateCheck(bool enabled) {
+	if (UpdateCheckVariable().current() == enabled) {
+		return;
+	}
+	Storage().setValue(u"updates/check"_q, enabled);
+	Storage().sync();
+	UpdateCheckVariable() = enabled;
+}
+
+rpl::producer<bool> UpdateCheckValue() {
+	return UpdateCheckVariable().value();
+}
+
+QString OfferedUpdate() {
+	return Storage().value(u"updates/offered"_q).toString();
+}
+
+void SetOfferedUpdate(const QString &version) {
+	Storage().setValue(u"updates/offered"_q, version);
 	Storage().sync();
 }
 

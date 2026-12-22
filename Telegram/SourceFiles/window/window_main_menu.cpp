@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_instance.h"
 #include "core/application.h"
 #include "milliygram/hidden_accounts.h"
+#include "milliygram/mg_text.h"
 #include "core/click_handler_types.h"
 #include "core/update_channel.h"
 #include "data/data_changes.h"
@@ -758,12 +759,12 @@ void MainMenu::setupMenu() {
 						++count;
 					}
 				}
-				const auto title = QString::fromUtf8("Yuklanmalar");
+				const auto title = Mg::Tr("Yuklanmalar");
 				return count
 					? (title
 						+ QString::fromUtf8(" · ")
 						+ QString::number(count)
-						+ QString::fromUtf8(" ta yuklanmoqda"))
+						+ Mg::Tr(" ta yuklanmoqda"))
 					: title;
 			}),
 			{ &st::menuIconDownload }
@@ -848,7 +849,7 @@ void MainMenu::setupMenu() {
 
 	// MilliyGram: sharpa rejimi — o'qildi, "yozmoqda…" va onlayn holat yuborilmaydi
 	addAction(
-		rpl::single(QString::fromUtf8("Sharpa rejimi")),
+		rpl::single(Mg::Tr("Sharpa rejimi")),
 		{ &st::menuIconStealth }
 	)->toggleOn(
 		MilliyGram::GhostValue()
@@ -859,7 +860,7 @@ void MainMenu::setupMenu() {
 
 	// MilliyGram: tayyor mavzular va mavzu yaratish
 	addAction(
-		rpl::single(QString::fromUtf8("Mavzular")),
+		rpl::single(Mg::Tr("Mavzular")),
 		{ &st::menuIconChangeColors }
 	)->setClickedCallback([=] {
 		MilliyGram::ShowThemesBox(controller);

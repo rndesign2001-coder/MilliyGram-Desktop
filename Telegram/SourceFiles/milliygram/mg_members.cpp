@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "milliygram/mg_members.h"
+#include "milliygram/mg_text.h"
 
 #include "api/api_chat_participants.h"
 #include "apiwrap.h"
@@ -50,8 +51,9 @@ constexpr auto kPageSize = 200;
 constexpr auto kMaxMembers = 10000;
 constexpr auto kStepDelay = crl::time(350);
 
+// Known texts are translated, see mg_text.cpp.
 [[nodiscard]] QString U(const char *text) {
-	return QString::fromUtf8(text);
+	return Mg::Tr(text);
 }
 
 [[nodiscard]] QString FormatDate(TimeId date) {
@@ -87,7 +89,7 @@ public:
 	void setSelected(bool selected, anim::type animated);
 
 	void paintUserpicOverlay(
-		Painter &p,
+		QPainter &p,
 		const style::PeerListItem &st,
 		int x,
 		int y,
@@ -111,7 +113,7 @@ void MemberRow::setSelected(bool selected, anim::type animated) {
 }
 
 void MemberRow::paintUserpicOverlay(
-		Painter &p,
+		QPainter &p,
 		const style::PeerListItem &st,
 		int x,
 		int y,

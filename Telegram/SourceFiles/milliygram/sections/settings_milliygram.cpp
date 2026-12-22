@@ -8,6 +8,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "milliygram/sections/settings_milliygram.h"
 
 #include "milliygram/mg_options.h"
+#include "milliygram/mg_templates.h"
+#include "milliygram/mg_text.h"
+#include "milliygram/mg_update.h"
 #include "milliygram/chat_lock.h"
 #include "milliygram/chat_lock_box.h"
 #include "milliygram/hidden_accounts_box.h"
@@ -568,6 +571,49 @@ void BuildAutoAcceptJoinRows(SectionBuilder &builder) {
 	builder.addDividerText(tr::lng_mg_auto_accept_join_about());
 }
 
+void BuildTemplatesRow(SectionBuilder &builder) {
+	const auto controller = builder.controller();
+
+	builder.addSkip();
+	AddAction(
+		builder,
+		u"templates"_q,
+		Mg::TrValue("Tezkor shablonlar"),
+		&st::menuIconEdit,
+		{ u"templates"_q, u"quick"_q, u"replies"_q },
+		[=] { Mg::ShowTemplatesBox(controller, nullptr); });
+	builder.addSkip();
+	builder.addDividerText(Mg::TrValue("Ko'p yoziladigan gaplarni saqlang va "
+		"chatdagi ⋮ menyudan bir bosishda yozish maydoniga qo'ying."));
+}
+
+void BuildUpdateRows(SectionBuilder &builder) {
+	builder.addSkip();
+	builder.addSubsectionTitle(Mg::TrValue("Yangilanish"));
+
+	AddToggle(
+		builder,
+		u"update_check"_q,
+		Mg::TrValue("Yangi versiyani tekshirish"),
+		&st::menuIconDownload,
+		{ u"update"_q, u"version"_q },
+		[] { return Mg::UpdateCheckEnabled(); },
+		[](bool value) { Mg::SetUpdateCheckEnabled(value); },
+		Mg::UpdateCheckEnabledValue());
+
+	AddAction(
+		builder,
+		u"update_now"_q,
+		Mg::TrValue("Hozir tekshirish"),
+		&st::menuIconRestore,
+		{ u"update"_q, u"version"_q, u"check"_q },
+		[] { Mg::CheckForUpdateNow(); });
+
+	builder.addSkip();
+	builder.addDividerText(Mg::TrValue("MilliyGram GitHub sahifasidan yangi "
+		"versiya bor-yo'qligini so'raydi. Shaxsiy ma'lumot yuborilmaydi."));
+}
+
 void BuildSupportRows(SectionBuilder &builder) {
 	builder.addSkip();
 	builder.addSubsectionTitle(tr::lng_mg_section_support());
@@ -603,6 +649,7 @@ const auto kMeta = BuildHelper({
 	.icon = &st::menuIconShowInFolder,
 }, [](SectionBuilder &builder) {
 	BuildMessagesRows(builder);
+	BuildTemplatesRow(builder);
 	BuildStoriesRows(builder);
 	BuildStopAutoDownloadRow(builder);
 	BuildInterfaceRows(builder);
@@ -612,6 +659,7 @@ const auto kMeta = BuildHelper({
 	BuildChatLockRows(builder);
 	BuildHiddenAccountsRows(builder);
 	BuildAutoAcceptJoinRows(builder);
+	BuildUpdateRows(builder);
 	BuildSupportRows(builder);
 });
 

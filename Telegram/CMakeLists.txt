@@ -280,14 +280,24 @@ PRIVATE
     milliygram/mg_lang.h
     milliygram/mg_members.cpp
     milliygram/mg_members.h
+    milliygram/mg_menu.cpp
+    milliygram/mg_menu.h
     milliygram/mg_options.cpp
     milliygram/mg_options.h
     milliygram/mg_panels.cpp
     milliygram/mg_panels.h
     milliygram/mg_settings.cpp
     milliygram/mg_settings.h
+    milliygram/mg_templates.cpp
+    milliygram/mg_templates.h
+    milliygram/mg_text.cpp
+    milliygram/mg_text.h
     milliygram/mg_themes.cpp
     milliygram/mg_themes.h
+    milliygram/mg_translit.cpp
+    milliygram/mg_translit.h
+    milliygram/mg_update.cpp
+    milliygram/mg_update.h
     milliygram/one_time_voice.cpp
     milliygram/one_time_voice.h
     milliygram/photo_to_text.cpp

@@ -8,6 +8,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_peer_menu.h"
 
 #include "milliygram/mg_members.h"
+#include "milliygram/mg_templates.h"
+#include "milliygram/mg_text.h"
 
 #include "api/api_blocked_peers.h"
 #include "api/api_chat_filters.h"
@@ -360,6 +362,7 @@ private:
 	void addMgJoinRequests();
 	void addMgDeletedMessages();
 	void addMgChatLock();
+	void addMgTemplates();
 	void addMgSubmenu();
 	void fillMgActions();
 	void addReport();
@@ -1328,7 +1331,22 @@ void Filler::addMgChatLock() {
 	}
 }
 
+void Filler::addMgTemplates() {
+	// Often used texts, a click puts one in the message field.
+	if (!_thread || !Data::CanSendTexts(_thread)) {
+		return;
+	}
+	const auto controller = _controller;
+	const auto weak = base::make_weak(_thread);
+	_addAction(Mg::Tr("Tezkor shablonlar"), [=] {
+		if (const auto strong = weak.get()) {
+			Mg::ShowTemplatesBox(controller, strong);
+		}
+	}, &st::menuIconEdit);
+}
+
 void Filler::fillMgActions() {
+	addMgTemplates();
 	addMgOneTimeVoice();
 	addMgJoinAllAccounts();
 	addMgJoinRequests();
@@ -1558,7 +1576,7 @@ void Filler::addManageChat() {
 	// MilliyGram: a'zolarni boshqarish (belgilash, chiqarish, cheklash, eksport)
 	if (const auto channel = peer->asChannel()) {
 		if (MilliyGram::CanManageMembers(channel)) {
-			_addAction(QString::fromUtf8("A'zolarni boshqarish"), [=] {
+			_addAction(Mg::Tr("A'zolarni boshqarish"), [=] {
 				MilliyGram::ShowMembersManager(navigation, channel);
 			}, &st::menuIconGroups);
 		}
