@@ -15,7 +15,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "boxes/premium_limits_box.h"
 #include "boxes/send_files_box.h"
-#include "boxes/share_box.h" // ShareBoxStyleOverrides
 #include "calls/group/calls_group_call.h"
 #include "calls/group/calls_group_messages.h"
 #include "chat_helpers/compose/compose_show.h"
@@ -36,7 +35,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "milliygram/confirm_send.h"
 #include "history/view/controls/compose_controls_common.h"
 #include "history/view/controls/history_view_compose_controls.h"
-#include "history/view/history_view_schedule_box.h" // ScheduleBoxStyleArgs
 #include "history/history.h"
 #include "history/history_item_helpers.h"
 #include "inline_bots/inline_bot_result.h"
@@ -48,7 +46,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/view/media_view_video_stream.h"
 #include "menu/menu_send.h"
 #include "payments/ui/payments_reaction_box.h" // MaxTopPaidDonorsShown
-#include "settings/settings_credits_graphics.h" // DarkCreditsEntryBoxStyle
+#include "settings/settings_credits_graphics.h" // MaybeRequestBalanceIncrease
 #include "storage/localimageloader.h"
 #include "storage/storage_account.h"
 #include "storage/storage_media_prepare.h"
@@ -58,6 +56,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/section_widget.h"
 
 #include "styles/style_boxes.h" // sendMediaPreviewSize.
+#include "styles/style_calls.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_media_view.h"
 
@@ -133,6 +132,13 @@ namespace {
 		.editMessageStars = videoStream,
 		.emojiOnlyPanel = videoStream,
 		.richEditor = false,
+	};
+}
+
+[[nodiscard]] PaidConfirmStyles DarkPaidConfirmStyles() {
+	return {
+		.label = &st::groupCallBoxLabel,
+		.checkbox = &st::groupCallCheckbox,
 	};
 }
 
@@ -244,6 +250,7 @@ bool ReplyArea::sendReaction(const Data::ReactionId &id) {
 }
 
 void ReplyArea::send(Api::SendOptions options) {
+	options.fromStickerSet = _controls->hasEmojiFromPack();
 	auto text = _controls->getTextWithAppliedMarkdown();
 	const auto stars = _controls->chosenStarsForMessage();
 	if (const auto stream = _videoStream.get()) {
@@ -325,10 +332,8 @@ bool ReplyArea::send(
 bool ReplyArea::checkSendPayment(
 		int messagesCount,
 		Api::SendOptions options,
-		Fn<void(int)> withPaymentApproved) {
-	const auto st1 = ::Settings::DarkCreditsEntryBoxStyle();
-	const auto st2 = st1.shareBox.get();
-	const auto st3 = st2 ? st2->scheduleBox.get() : nullptr;
+		Fn<void(int)> withPaymentApproved,
+		Fn<void(int)> resendDisplaced) {
 	return _data.peer
 		&& _sendPayment.check(
 			_controller->uiShow(),
@@ -336,10 +341,8 @@ bool ReplyArea::checkSendPayment(
 			options,
 			messagesCount,
 			std::move(withPaymentApproved),
-			{
-				.label = st3 ? st3->chooseDateTimeArgs.labelStyle : nullptr,
-				.checkbox = st2 ? st2->checkbox : nullptr,
-			});
+			DarkPaidConfirmStyles(),
+			std::move(resendDisplaced));
 }
 
 void ReplyArea::sendVoice(const VoiceToSend &data) {
@@ -363,7 +366,14 @@ void ReplyArea::sendVoice(const VoiceToSend &data) {
 	const auto checked = checkSendPayment(
 		1,
 		action.options,
-		withPaymentApproved);
+		withPaymentApproved,
+		PrepareDisplacedVoiceSend(
+			&_sendPayment,
+			_controller->uiShow(),
+			data,
+			action,
+			1,
+			DarkPaidConfirmStyles()));
 	if (!checked) {
 		return;
 	}
@@ -376,7 +386,7 @@ void ReplyArea::sendVoice(const VoiceToSend &data) {
 		data.videoSource,
 		std::move(action));
 
-	_controls->clearListenState();
+	_controls->clearListenState(data.preview);
 	finishSending();
 }
 
@@ -562,6 +572,7 @@ Api::SendAction ReplyArea::prepareSendAction(
 	auto result = Api::SendAction(history(), options);
 	result.options.sendAs = _controls->sendAsPeer();
 	result.replyTo.storyId = { .peer = _data.peer->id, .story = _data.id };
+	result.clearDraft = false;
 	return result;
 }
 
@@ -725,18 +736,23 @@ void ReplyArea::sendingFilesConfirmed(
 	}
 	const auto compress = bundle->way.sendImagesAsPhotos();
 	const auto type = compress ? SendMediaType::Photo : SendMediaType::File;
-	auto action = prepareSendAction(options);
-	action.clearDraft = false;
+	const auto action = prepareSendAction(options);
 
-	const auto withPaymentApproved = [=](int approved) {
+	const auto withPaymentApproved = [=](
+			int approved,
+			bool displaced = false) {
 		auto copy = options;
 		copy.starsApproved = approved;
+		copy.skipComposerCleanup = displaced;
 		sendingFilesConfirmed(bundle, copy);
 	};
 	const auto checked = checkSendPayment(
 		bundle->totalCount,
 		action.options,
-		withPaymentApproved);
+		(options.skipComposerCleanup
+			? Fn<void(int)>()
+			: withPaymentApproved),
+		[=](int approved) { withPaymentApproved(approved, true); });
 	if (!checked) {
 		return;
 	}
@@ -748,7 +764,9 @@ void ReplyArea::sendingFilesConfirmed(
 			: nullptr;
 		api.sendFiles(std::move(group.list), type, album, action);
 	}
-	finishSending();
+	if (!options.skipComposerCleanup) {
+		finishSending();
+	}
 }
 
 bool ReplyArea::confirmSendingFiles(
@@ -858,7 +876,8 @@ void ReplyArea::show(
 	if (_data == data) {
 		return;
 	}
-	_controls->discardVoiceRecognition();
+	_sendPayment.clear();
+	_controls->discardVoiceRecording();
 	const auto stream = data.videoStream.get();
 	const auto peerChanged = (_data.peer != data.peer);
 	const auto streamChanged = (_data.videoStream.get() != stream);
