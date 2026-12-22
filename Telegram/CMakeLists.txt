@@ -3120,6 +3120,9 @@ if (APPLE AND NOT build_macstore)
 endif()
 
 if (WIN32)
+    # MilliyGram: QDnsLookup of the static Qt 6.12 needs it.
+    target_link_libraries(Telegram PRIVATE Dnsapi)
+
     # message(${CMAKE_GENERATOR})
     # mt.exe -manifest "${res_loc}/winrc/Telegram.manifest" "-inputresource:\"$<TARGET_FILE:Telegram>\";#1" "-outputresource:\"$<TARGET_FILE:Telegram>\";#1" >NUL
     # set(hash_symbol "#")

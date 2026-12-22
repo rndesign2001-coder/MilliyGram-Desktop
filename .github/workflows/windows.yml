@@ -199,6 +199,9 @@ jobs:
             New-Item -ItemType Directory -Force -Path "$dist\modules\x64\d3d" | Out-Null
             Copy-Item $d3d.FullName "$dist\modules\x64\d3d\"
           }
+          # HTML vidjetlarni alohida jarayonda chizadigan yordamchi (rasmiy o'rnatuvchida ham bor).
+          New-Item -ItemType Directory -Force -Path "$dist\modules\x64" | Out-Null
+          Copy-Item "$out\modules\x64\TelegramWidgetHelper.exe" "$dist\modules\x64\" -ErrorAction Stop
           Compress-Archive -Path "$dist\*" -DestinationPath "$env:GITHUB_WORKSPACE\MilliyGram-Desktop-$env:MG_VERSION-portable-x64.zip" -Force
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$env:MG_VERSION" "/DDistPath=$dist" "/DIconPath=$env:TBUILD\$env:REPO_NAME\Telegram\Resources\art\icon256.ico" "/O$env:GITHUB_WORKSPACE" "$env:TBUILD\$env:REPO_NAME\milliygram\setup.iss"
